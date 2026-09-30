@@ -59,6 +59,7 @@
                     <field name="fecha_compra"/>
                     <field name="comprado"/>
                     <field name="autoriza"/>
+                    <field name="status"/>
                     <field name="extra_materials" invisible="1"/>
                 </tree>
             </field>

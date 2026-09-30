@@ -70,6 +70,15 @@ class Realizado(models.Model):
     notas_almacen = fields.Char(string = 'Notas', readonly=True)
     listo_btn = fields.Boolean()
     extra_materials = fields.Boolean(readonly=True,default=False)
+    status = fields.Selection(
+        [
+            ('entiempo','En Tiempo'),
+            ('retraso','Retraso'),
+            ('cancelado','Cancelado')
+        ],
+        string='Status',
+        default='entiempo',
+    )
 
     def write(self, vals):
         res = super(Realizado, self).write(vals)
