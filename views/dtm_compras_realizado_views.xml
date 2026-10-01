@@ -60,6 +60,7 @@
                     <field name="comprado"/>
                     <field name="autoriza"/>
                     <field name="status"/>
+                    <field name="entrega"/>
                     <field name="extra_materials" invisible="1"/>
                 </tree>
             </field>

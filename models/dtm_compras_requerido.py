@@ -35,10 +35,21 @@ class Compras(models.Model):#Requerido Old
 
     def get_view(self, view_id=None, view_type='form', **options):
         res = super(Compras, self).get_view(view_id, view_type, **options)
+        get_this = self.env['dtm.compras.requerido'].search([])
+        
 
+         # Quita los campos duplicados de sus respectivas ordenes
+        vistos = set()
+        a_borrar = self.env['dtm.compras.requerido']
 
-         # Quita los campos borrados de sus respectivas ordenes
+        for record in get_this:
+            llave = (record.orden_trabajo, record.tipo_orden, record.revision_ot, record.codigo, record.name, record.cantidad,record.extra_materials)  # lo que define "duplicado"
+            if llave in vistos:
+                a_borrar |= record
+            else:
+                vistos.add(llave)
 
+        a_borrar.unlink()
         return res
 
 class Realizado(models.Model):
@@ -79,6 +90,16 @@ class Realizado(models.Model):
         string='Status',
         default='entiempo',
     )
+    entrega = fields.Selection(
+        [
+            ('proveedor','Proveedor'),
+            ('chofer','Chofer'),
+            ('importacion','Importación'),
+            ('interno','Interno')
+        ],
+        string='Entrega',
+        default='proveedor',
+    )
 
     def write(self, vals):
         res = super(Realizado, self).write(vals)
@@ -93,6 +114,10 @@ class Realizado(models.Model):
 
     def get_view(self, view_id=None, view_type='form', **options):
         res = super(Realizado, self).get_view(view_id, view_type, **options)
+
+        get_self_interno = self.env['dtm.compras.realizado'].search([('proveedor','=','DTM')])
+        for record in get_self_interno:
+            record.write({'entrega':'interno'})
 
         get_realizado = self.env['dtm.compras.realizado'].search([('comprado', 'not in', ['Recibido','Parcial'])])
         for record in get_realizado:
