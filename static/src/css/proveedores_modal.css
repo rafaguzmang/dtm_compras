@@ -1,0 +1,109 @@
+/* =====================================================================
+   Popup de cotización de proveedores (dtm_compras)
+   Se abre encima del modal del material, dentro de ".comprascot", y
+   reutiliza sus variables y clases base. Aquí solo va lo propio, con el
+   prefijo "comprasprov-". No usar selectores globales.
+   ===================================================================== */
+
+/* Encima del modal del material (comprascot-overlay usa z-index 1050) */
+.comprasprov-overlay {
+    z-index: 1060;
+}
+.comprasprov-modal {
+    width: min(920px, 100%);
+}
+
+.comprasprov-body {
+    padding: 16px 22px;
+    overflow-x: auto;
+    display: grid;
+    gap: 10px;
+}
+
+/* Checkbox | Proveedor | Precio | Fecha entrega | Forma de pago | Costo envío */
+.comprasprov-rowh,
+.comprasprov-row {
+    display: grid;
+    grid-template-columns: 28px minmax(160px, 1fr) 110px 145px 120px 110px;
+    gap: 10px;
+    align-items: center;
+}
+.comprasprov-rowh {
+    padding: 0 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+}
+.comprasprov-lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+.comprasprov-row {
+    padding: 8px 10px;
+    border: 1px solid var(--comprascot-line);
+    border-radius: 10px;
+    background: var(--comprascot-card);
+}
+.comprasprov-row--sel {
+    border-color: var(--comprascot-ok);
+    background: var(--comprascot-ok-soft);
+}
+.comprasprov-row .comprascot-input {
+    width: 100%;
+}
+.comprasprov-check {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--comprascot-ok);
+}
+.comprasprov-check:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+}
+.comprasprov-botones {
+    display: flex;
+    gap: 8px;
+}
+
+/* Botón "Proveedor" que reemplaza al título del campo en el panel del material */
+.comprasprov-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--comprascot-line);
+    border-radius: 10px;
+    background: var(--comprascot-card);
+    color: var(--comprascot-ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.comprasprov-trigger:hover {
+    border-color: #b9ae9e;
+}
+.comprasprov-trigger small {
+    color: var(--comprascot-mute);
+    font-weight: 400;
+}
+.comprasprov-etiqueta {
+    display: block;
+    padding: 6px 2px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--comprascot-ink);
+    overflow-wrap: anywhere;
+}
+.comprasprov-etiqueta--vacia {
+    color: var(--comprascot-mute);
+    font-weight: 400;
+}

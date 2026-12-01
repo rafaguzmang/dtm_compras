@@ -1,3 +1,677 @@
-.o_dtm_cotizaciones {
+/* =====================================================================
+   Vista OWL de Cotizaciones (dtm_compras)
+   Todas las clases llevan el prefijo "comprascot-" y cuelgan de
+   ".comprascot" para que no choquen con estilos de Odoo ni de otros
+   módulos. No usar selectores globales (body, h1, input, :root, *).
+   ===================================================================== */
+
+/* ---------- Raíz y variables (scoped, no :root) ---------- */
+.comprascot {
+    --comprascot-paper: #f5f3ee;
+    --comprascot-card: #fffdf9;
+    --comprascot-ink: #1c1a17;
+    --comprascot-mute: #77716a;
+    --comprascot-line: #e4dfd6;
+    --comprascot-proj: #0f766e;
+    --comprascot-proj-soft: #e2f1ee;
+    --comprascot-prod: #b45309;
+    --comprascot-prod-soft: #fbeedd;
+    --comprascot-ok: #15803d;
+    --comprascot-ok-soft: #e3f4e8;
+    --comprascot-bad: #b91c1c;
+    --comprascot-bad-soft: #fbe4e4;
+    --comprascot-npi: #6d28d9;
+    --comprascot-npi-soft: #ece6fb;
+    --comprascot-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    height: 100%;
+    overflow: auto;
+    background: var(--comprascot-paper);
+    color: var(--comprascot-ink);
+    font: 14px/1.45 Inter, system-ui, "Segoe UI", Arial, sans-serif;
+}
+.comprascot,
+.comprascot *,
+.comprascot *::before,
+.comprascot *::after {
+    box-sizing: border-box;
+}
+
+.comprascot-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+    display: grid;
+    gap: 18px;
+}
+
+/* ---------- Encabezado ---------- */
+.comprascot-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.comprascot-eyebrow {
+    margin: 0 0 4px;
+    color: var(--comprascot-mute);
+    font-size: 12px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.comprascot-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--comprascot-ink);
+}
+.comprascot-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ---------- Controles ---------- */
+.comprascot-input {
+    font: inherit;
+    padding: 8px 12px;
+    border: 1px solid var(--comprascot-line);
+    border-radius: 10px;
+    background: var(--comprascot-card);
+    color: var(--comprascot-ink);
+    min-width: 0;
+}
+.comprascot-input:focus {
+    outline: 2px solid #cfc6b8;
+    border-color: #b9ae9e;
+}
+.comprascot-search {
+    width: 340px;
+    max-width: 100%;
+    padding: 11px 14px;
+    border-radius: 999px;
+}
+.comprascot-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.comprascot-filters input.comprascot-input {
+    width: 170px;
+}
+.comprascot-filters select.comprascot-input {
+    width: 200px;
+}
+.comprascot-ghost {
+    background: none;
+    border: 1px dashed #c8bfb1;
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--comprascot-mute);
+    font: inherit;
+}
+.comprascot-filterbar {
+    display: grid;
+    gap: 10px;
+}
+.comprascot-ghost:disabled {
+    opacity: .5;
+    cursor: default;
+}
+.comprascot-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 24px;
+    color: var(--comprascot-mute);
+    font-size: 12px;
+    align-items: center;
+}
+.comprascot-chip {
+    background: var(--comprascot-card);
+    border: 1px solid var(--comprascot-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+    cursor: pointer;
+    color: var(--comprascot-ink);
+    font: inherit;
+    font-size: 12px;
+}
+.comprascot-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--comprascot-line);
+    background: var(--comprascot-card);
+    color: var(--comprascot-ink);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+.comprascot-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+.comprascot-btn-p {
+    background: var(--comprascot-ink);
+    color: #fff;
+    border-color: var(--comprascot-ink);
+}
+.comprascot-btn-p:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+/* ---------- Zonas ---------- */
+.comprascot-zone {
+    background: var(--comprascot-card);
+    border: 1px solid var(--comprascot-line);
+    border-radius: 16px;
+    overflow: hidden;
+}
+.comprascot-zone--proj {
+    border-top: 4px solid var(--comprascot-proj);
+}
+.comprascot-zone--prod {
+    border-top: 4px solid var(--comprascot-prod);
+}
+.comprascot-zhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    padding: 18px 20px 14px;
+    flex-wrap: wrap;
+}
+.comprascot-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.comprascot-zone--proj .comprascot-kicker {
+    color: var(--comprascot-proj);
+}
+.comprascot-zone--prod .comprascot-kicker {
+    color: var(--comprascot-prod);
+}
+.comprascot-ztitle {
+    margin: 2px 0;
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--comprascot-ink);
+}
+.comprascot-zdesc {
+    margin: 0;
+    color: var(--comprascot-mute);
+    font-size: 13px;
+}
+.comprascot-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.comprascot-stat {
+    background: var(--comprascot-paper);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--comprascot-mute);
+}
+.comprascot-stat b {
+    color: var(--comprascot-ink);
+    font-size: 15px;
+    margin-right: 4px;
+}
+
+/* ---------- Tabla (grid) ---------- */
+.comprascot-table {
+    border-top: 1px solid var(--comprascot-line);
+    overflow-x: auto;
+}
+/* Código | Material | Órdenes | Cant. | Proveedor | P. unit. | Total | Fecha estimada */
+.comprascot-rhead,
+.comprascot-row {
+    display: grid;
+    grid-template-columns: 84px minmax(260px, 2.4fr) 110px 60px 120px 104px 112px 110px;
+    gap: 12px;
+    align-items: center;
+    padding: 0 20px;
+}
+.comprascot-rhead {
+    height: 36px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+    background: #faf8f4;
+    border-bottom: 1px solid var(--comprascot-line);
+}
+.comprascot-row {
+    min-height: 56px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0ece5;
+    cursor: pointer;
+    transition: background .12s;
+}
+.comprascot-row:hover {
+    background: #faf7f1;
+}
+.comprascot-row:last-child {
+    border-bottom: 0;
+}
+.comprascot-row--retrazo,
+.comprascot-row--retrazo:hover {
+    background: var(--comprascot-bad-soft);
+}
+.comprascot-r {
+    text-align: right;
+}
+.comprascot-cod {
+    font-family: var(--comprascot-mono);
+    font-size: 13px;
+    color: var(--comprascot-mute);
+}
+.comprascot-mat {
+    min-width: 0;
+}
+.comprascot-mat b {
+    display: block;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: normal;
+}
+.comprascot-mat small {
+    display: block;
+    color: var(--comprascot-mute);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.comprascot-mat .comprascot-obs {
+    font-style: italic;
+    white-space: normal;
+}
+.comprascot-fols {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.comprascot-fol {
+    font-family: var(--comprascot-mono);
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--comprascot-paper);
+    color: var(--comprascot-ink);
+}
+.comprascot-fol--OT {
+    background: var(--comprascot-proj-soft);
+    color: var(--comprascot-proj);
+}
+.comprascot-fol--NPI {
+    background: var(--comprascot-npi-soft);
+    color: var(--comprascot-npi);
+}
+.comprascot-fol--Requi {
+    background: var(--comprascot-prod-soft);
+    color: var(--comprascot-prod);
+}
+.comprascot-dim {
+    color: var(--comprascot-mute);
+}
+.comprascot-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+.comprascot-empty {
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--comprascot-mute);
+}
+.comprascot-note {
+    color: var(--comprascot-mute);
+    font-size: 12px;
+    margin: 0;
+}
+.comprascot-loading {
+    color: var(--comprascot-mute);
+}
+.comprascot-error {
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--comprascot-bad-soft);
+    color: var(--comprascot-bad);
+}
+
+/* ---------- Estados (pill) ---------- */
+.comprascot-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.comprascot-st-sin { background: var(--comprascot-bad-soft); color: var(--comprascot-bad); }
+.comprascot-st-pend { background: var(--comprascot-prod-soft); color: var(--comprascot-prod); }
+.comprascot-st-listo { background: var(--comprascot-proj-soft); color: var(--comprascot-proj); }
+.comprascot-st-parc { background: var(--comprascot-npi-soft); color: var(--comprascot-npi); }
+.comprascot-st-aprobado { background: var(--comprascot-ok-soft); color: var(--comprascot-ok); }
+
+/* ---------- Desglose ---------- */
+.comprascot-desg {
+    background: var(--comprascot-card);
+    border: 1px solid var(--comprascot-line);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--comprascot-ink);
+    white-space: nowrap;
+}
+.comprascot-desg:hover {
+    border-color: #b9ae9e;
+}
+.comprascot-drowh,
+.comprascot-drow {
+    display: grid;
+    grid-template-columns: 90px 70px 1.3fr 1.2fr 70px 90px 110px;
+    gap: 10px;
+    align-items: center;
+    padding: 0 12px;
+}
+.comprascot-drowh {
+    height: 34px;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+}
+.comprascot-drow {
+    min-height: 48px;
+    border-top: 1px solid #f0ece5;
+}
+.comprascot-drow .comprascot-c {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Modal ---------- */
+.comprascot-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 26, 23, .45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1050;
+}
+.comprascot-overlay--open {
+    display: flex;
+}
+.comprascot-modal {
+    background: var(--comprascot-card);
+    border-radius: 18px;
+    width: min(1000px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+.comprascot-mhead {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--comprascot-line);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: start;
+}
+.comprascot-mtitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+.comprascot-meta {
+    color: var(--comprascot-mute);
+    font-size: 13px;
+    margin-top: 2px;
+}
+.comprascot-xbtn {
+    background: none;
+    border: 0;
+    color: var(--comprascot-mute);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
+}
+.comprascot-mbody {
+    padding: 16px 22px;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 18px;
+    align-items: start;
+}
+.comprascot-mtable {
+    border: 1px solid var(--comprascot-line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.comprascot-mrow,
+.comprascot-mrowh {
+    display: grid;
+    grid-template-columns: 34px 64px 70px 1.3fr 1.2fr 1fr 60px 64px 34px;
+    gap: 10px;
+    align-items: center;
+    padding: 0 12px;
+}
+.comprascot-mrowh {
+    height: 34px;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+}
+.comprascot-mrow {
+    min-height: 50px;
+    border-top: 1px solid #f0ece5;
+}
+.comprascot-mrow--off {
+    opacity: .4;
+    text-decoration: line-through;
+}
+.comprascot-mrow .comprascot-c {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.comprascot-tipo {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    text-align: center;
+}
+.comprascot-side {
+    background: var(--comprascot-paper);
+    border-radius: 14px;
     padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.comprascot-side label {
+    font-size: 12px;
+    color: var(--comprascot-mute);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.comprascot-big {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+.comprascot-unit {
+    color: var(--comprascot-mute);
+    font-size: 13px;
+}
+.comprascot-mfoot {
+    padding: 14px 22px;
+    border-top: 1px solid var(--comprascot-line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.comprascot-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--comprascot-ink);
+    color: #fff;
+    padding: 11px 18px;
+    border-radius: 12px;
+    display: none;
+    z-index: 1060;
+    font-size: 13px;
+}
+
+/* Tabla de órdenes del modal: Orden | Tipo | Ver. | Solicita | Cant. | % total | Nesteo */
+.comprascot-orowh,
+.comprascot-orow {
+    display: grid;
+    grid-template-columns: 80px 70px 44px minmax(140px, 1fr) 60px 64px 56px 30px;
+    gap: 10px;
+    align-items: center;
+    padding: 0 12px;
+}
+.comprascot-orowh {
+    height: 34px;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+}
+.comprascot-orow {
+    min-height: 46px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top: 1px solid #f0ece5;
+}
+.comprascot-orow .comprascot-c {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.comprascot-extra {
+    display: block;
+    color: var(--comprascot-prod);
+    font-size: 11px;
+    font-weight: 600;
+}
+.comprascot-ok-icon {
+    color: var(--comprascot-ok);
+}
+.comprascot-mensaje-error {
+    color: var(--comprascot-bad);
+}
+.comprascot-datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    margin: 6px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--comprascot-line);
+    font-size: 13px;
+}
+.comprascot-datos dt {
+    color: var(--comprascot-mute);
+    font-weight: 400;
+}
+.comprascot-datos dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Campos editables del panel lateral */
+.comprascot-side .comprascot-field {
+    font-size: 12px;
+    color: var(--comprascot-mute);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.comprascot-field .comprascot-input {
+    width: 100%;
+    color: var(--comprascot-ink);
+}
+.comprascot-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.comprascot-guardado {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.comprascot-guardado--guardando {
+    color: var(--comprascot-mute);
+    background: var(--comprascot-card);
+}
+.comprascot-guardado--ok {
+    color: var(--comprascot-ok);
+    background: var(--comprascot-ok-soft);
+}
+.comprascot-guardado--error {
+    color: var(--comprascot-bad);
+    background: var(--comprascot-bad-soft);
+}
+
+.comprascot-quitar {
+    font-size: 14px;
+    border-radius: 6px;
+}
+.comprascot-quitar:hover {
+    color: var(--comprascot-bad);
+    background: var(--comprascot-bad-soft);
+}
+.comprascot-mfoot-izq {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+    .comprascot-rhead { display: none; }
+    .comprascot-row { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 20px; }
+    .comprascot-row .comprascot-mat { grid-column: 1 / -1; }
+    .comprascot-mbody { grid-template-columns: 1fr; }
+    .comprascot-mrowh { display: none; }
+    .comprascot-mrow { grid-template-columns: 34px 1fr 1fr; row-gap: 4px; }
+    .comprascot-drowh { display: none; }
+    .comprascot-drow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .comprascot-orowh { display: none; }
+    .comprascot-orow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
 }

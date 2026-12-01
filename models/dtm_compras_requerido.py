@@ -1,3 +1,4 @@
+from collections import defaultdict
 from re import search
 
 from odoo import fields, models, api
@@ -33,24 +34,18 @@ class Compras(models.Model):#Requerido Old
 
         return res
 
-    def get_view(self, view_id=None, view_type='form', **options):
-        res = super(Compras, self).get_view(view_id, view_type, **options)
-        get_this = self.env['dtm.compras.requerido'].search([])
-        
-
-         # Quita los campos duplicados de sus respectivas ordenes
+    def _quitar_duplicados(self):
+        """Quita los renglones duplicados de sus respectivas órdenes. Antes vivía en get_view de
+        la vista tree (ya eliminada); ahora lo llama la sincronización de dtm.compras.material."""
         vistos = set()
-        a_borrar = self.env['dtm.compras.requerido']
-
-        for record in get_this:
+        a_borrar = self.browse()
+        for record in self.search([]):
             llave = (record.orden_trabajo, record.tipo_orden, record.revision_ot, record.codigo, record.nombre, record.cantidad,record.extra_materials)  # lo que define "duplicado"
             if llave in vistos:
                 a_borrar |= record
             else:
                 vistos.add(llave)
-
         a_borrar.unlink()
-        return res
 
 class Realizado(models.Model):
     _name = "dtm.compras.realizado"
@@ -168,6 +163,7 @@ class SoloMaterial(models.Model):
 
 
     proveedor_id = fields.Many2one("dtm.compras.proveedor", string="Proveedor")
+    cotizacion_ids = fields.One2many("dtm.compras.material.cotizacion", "material_id", string="Cotizaciones")
     codigo = fields.Integer(string="Codigo", readonly=True)
     nombre = fields.Char(string="Nombre", readonly=True)
     cantidad = fields.Integer(string="Cantidad", readonly=True)
@@ -179,6 +175,7 @@ class SoloMaterial(models.Model):
     aprobacion = fields.Boolean(string="Aprovado")
     permiso = fields.Boolean(compute="_compute_permiso")
     servicio = fields.Boolean(string="Servicio", readonly=True)
+    requi = fields.Boolean(string="Requisición", readonly=True)  # True: suma de requisiciones, False: suma de órdenes (OT, NPI, ...)
     mostrador = fields.Float(string='Mostrador')
     mayoreo = fields.Float(string='Mayoreo')
     user = fields.Char()
@@ -285,75 +282,82 @@ class SoloMaterial(models.Model):
                 self.unlink()
 
         elif self.permiso:
-            # Se manda el precio mostrador y mayoreo a la tabla de materiales
-            get_material = self.env['dtm.materiales'].search([('id','=',self.codigo)],limit=1)
-            if get_material.nombre and get_material.nombre in self.nombre:
-                get_material.write({'mostrador':self.mostrador,'mayoreo':self.mayoreo})
-                get_precios = self.env['dtm.compras.precios'].search([('codigo','=',self.codigo)],limit=1)
-                vals = {
-                    'codigo':get_material.id,
-                    'tipo_material':'Indirecto',
-                    'nombre':self.nombre,
-                    'precio':self.mostrador,
-                    'mayoreo':self.mayoreo,
-                }
-                if get_precios.nombre and get_material.nombre in get_precios.nombre:
-                    get_precios.write(vals)
-                else:
-                    get_precios.create(vals)
-
+            # Solo las órdenes que quedaron en el wizard (tabla dtm.compras.conceptos)
+            conceptos = self.env['dtm.compras.conceptos'].search([]).mapped('orden_trabajo')
             get_requerido = self.env['dtm.compras.requerido'].search([('codigo','=',self.codigo)])
-            for material in get_requerido:
+            seleccion = get_requerido.filtered(lambda material: int(material.orden_trabajo) in conceptos)
+            self._comprar_requeridos(seleccion)
+            self._sincronizar_desde_requerido()
 
-                if int(material.orden_trabajo) in self.env['dtm.compras.conceptos'].search([]).mapped('orden_trabajo'):
-                    vals = {
-                        'orden_trabajo':material.orden_trabajo,
-                        'tipo_orden':material.tipo_orden,
-                        'revision_ot':material.revision_ot,
-                        'solicitado':material.create_date,
-                        'proveedor':self.proveedor_id.nombre,
-                        'codigo':self.codigo,
-                        'nombre':self.nombre,
-                        'cantidad':material.cantidad,
-                        'unitario':self.unitario,
-                        'costo':material.cantidad * self.unitario,
-                        'orden_compra':self.orden_compra if self.orden_compra else 'N/A',
-                        'fecha_compra':datetime.datetime.today(),
-                        'mostrador':self.mostrador,
-                        'mayoreo':self.mayoreo,
-                        'autoriza':self.user,
-                        'extra_materials':material.extra_materials,
-                    }
-                    # Pasa la información a realizados
-                    self.env['dtm.compras.realizado'].create(vals)
+    def _comprar_requeridos(self, requeridos):
+        """Compra las órdenes indicadas de este material (lógica de action_done):
+        manda mostrador/mayoreo a dtm.materiales y dtm.compras.precios, pasa cada orden a
+        dtm.compras.realizado y dtm.control.entradas, marca la requisición como comprada y borra
+        la orden de dtm.compras.requerido. Lo usan el wizard (action_done) y la vista OWL."""
+        self.ensure_one()
 
-                    vals = {
-                        "codigo": self.codigo,
-                        "orden_trabajo": material.orden_trabajo,
-                        "revision_ot": material.revision_ot,
-                        "proveedor": self.proveedor_id.nombre,
-                        "descripcion": self.nombre,
-                        "cantidad": material.cantidad,
-                        "fecha_recepcion": self.fecha_recepcion,
-                    }
-                    # Se manda la información a en transito para la espera del material
-                    self.env['dtm.control.entradas'].search([]).create(vals)
-                    # Si es una requisición pondrá el status de comprado
-                    model_id = self.env['dtm.requisicion'].search([('folio', '=', int(material.orden_trabajo))])
-                    req_material = self.env['dtm.requisicion.material'].search(
-                        [('model_id', '=', model_id.id), ('codigo', '=', self.codigo)])
-                    req_material.write({'comprado': True}) if req_material else None
-                    # Se borra el material de requerido
-                    material.unlink()
-                # Se quita la fila de este modelo
-                # self.unlink()
-                self.get_view()
+        # Se manda el precio mostrador y mayoreo a la tabla de materiales
+        get_material = self.env['dtm.materiales'].search([('id','=',self.codigo)],limit=1)
+        if get_material.nombre and get_material.nombre in self.nombre:
+            get_material.write({'mostrador':self.mostrador,'mayoreo':self.mayoreo})
+            get_precios = self.env['dtm.compras.precios'].search([('codigo','=',self.codigo)],limit=1)
+            vals = {
+                'codigo':get_material.id,
+                'tipo_material':'Indirecto',
+                'nombre':self.nombre,
+                'precio':self.mostrador,
+                'mayoreo':self.mayoreo,
+            }
+            if get_precios.nombre and get_material.nombre in get_precios.nombre:
+                get_precios.write(vals)
+            else:
+                get_precios.create(vals)
+
+        for material in requeridos:
+            vals = {
+                'orden_trabajo':material.orden_trabajo,
+                'tipo_orden':material.tipo_orden,
+                'revision_ot':material.revision_ot,
+                'solicitado':material.create_date,
+                'proveedor':self.proveedor_id.nombre,
+                'codigo':self.codigo,
+                'nombre':self.nombre,
+                'cantidad':material.cantidad,
+                'unitario':self.unitario,
+                'costo':material.cantidad * self.unitario,
+                'orden_compra':self.orden_compra if self.orden_compra else 'N/A',
+                'fecha_compra':datetime.datetime.today(),
+                'mostrador':self.mostrador,
+                'mayoreo':self.mayoreo,
+                'autoriza':self.user,
+                'extra_materials':material.extra_materials,
+            }
+            # Pasa la información a realizados
+            self.env['dtm.compras.realizado'].create(vals)
+
+            vals = {
+                "codigo": self.codigo,
+                "orden_trabajo": material.orden_trabajo,
+                "revision_ot": material.revision_ot,
+                "proveedor": self.proveedor_id.nombre,
+                "descripcion": self.nombre,
+                "cantidad": material.cantidad,
+                "fecha_recepcion": self.fecha_recepcion,
+            }
+            # Se manda la información a en transito para la espera del material
+            self.env['dtm.control.entradas'].create(vals)
+            # Si es una requisición pondrá el status de comprado
+            if material.tipo_orden == 'Requi' and (material.orden_trabajo or '').isdigit():
+                model_id = self.env['dtm.requisicion'].search([('folio', '=', int(material.orden_trabajo))])
+                req_material = self.env['dtm.requisicion.material'].search(
+                    [('model_id', '=', model_id.id), ('codigo', '=', self.codigo)])
+                req_material.write({'comprado': True}) if req_material else None
+            # Se borra el material de requerido
+            material.unlink()
 
     def get_view(self, view_id=None, view_type='form', **options):
         res = super(SoloMaterial, self).get_view(view_id, view_type, **options)
 
-        requerido = self.env['dtm.compras.requerido'].search([])
-        material = self.env['dtm.compras.material'].search([])
         # Vamos a quitar los items que ya fueron borrados de sus respectivas ordenes o en cantidad son cero
         # for item in requerido:
         #     if item.tipo_orden in ['OT','NPI']:                
@@ -379,41 +383,82 @@ class SoloMaterial(models.Model):
         #         if not get_requi_list:
         #             item.unlink()
 
-        for item in material:
-            get_requerido = self.env['dtm.compras.requerido'].search([
-                ('codigo', '=', item.codigo),
-                ('nombre', '=', item.nombre),
-            ])
-            if not get_requerido or sum(get_requerido.mapped('cantidad')) == 0:
-                item.unlink()
-
-        # Se recorre un set con los códigos de requerido para hacer la suma de las cantidades a comprar
-        set_requerido = list(set(requerido.mapped('codigo')))
-        for codigo in set_requerido:
-            suma = sum(self.env['dtm.compras.requerido'].search([('codigo','=',codigo),('tipo_orden','!=','Requi')]).mapped('cantidad'))
-            get_requerido = self.env['dtm.compras.requerido'].search([('codigo','=',codigo),('tipo_orden','!=','Requi')],limit=1)
-            get_requi_all = self.env['dtm.compras.requerido'].search([('codigo', '=', codigo), ('tipo_orden', '=', 'Requi')])
-            suma_requi = sum(get_requi_all.mapped('cantidad'))
-
-            if get_requerido:
-                vals = {
-                    'codigo': codigo,
-                    'nombre': get_requerido.nombre,
-                    'cantidad': suma,
-                }
-                get_material = self.env['dtm.compras.material'].search([('codigo','=',codigo),('nombre','=',get_requerido.nombre)],limit=1)
-                get_material.write(vals) if get_material else get_material.create(vals)
-
-            if get_requi_all:
-                vals = {
-                    'codigo': codigo,
-                    'nombre': get_requi_all[0].nombre,
-                    'cantidad': suma_requi,   # ahora sí es una suma
-                }
-                get_material = self.env['dtm.compras.material'].search(
-                    [('codigo', '=', codigo), ('nombre', '=', get_requi_all[0].nombre)], limit=1)
-                get_material.write(vals) if get_material else get_material.create(vals)
+        self._sincronizar_desde_requerido()
         return res
+
+    def _sincronizar_desde_requerido(self):
+        """Junta los materiales de todas las órdenes de dtm.compras.requerido (un renglón por
+        material, separando requisiciones del resto) y crea o actualiza dtm.compras.material.
+        Borra los materiales que ya no tienen requerido. Regresa los materiales vigentes."""
+        Requerido = self.env['dtm.compras.requerido']
+        Requerido._quitar_duplicados()
+        grupos = defaultdict(lambda: Requerido)
+        for requerido in Requerido.search([]):
+            grupos[(requerido.tipo_orden == 'Requi', requerido.codigo, requerido.nombre)] |= requerido
+
+        # Último precio registrado por material. Se busca por código y nombre porque una requisición
+        # y una orden pueden traer el mismo código para materiales distintos.
+        precios = {(p.codigo, p.nombre): p for p in self.env['dtm.compras.precios'].search([])}
+        hoy = fields.Date.context_today(self)
+
+        vigentes = self.browse()
+        # Primero órdenes (requi=False) y después requisiciones: así un registro anterior al campo
+        # 'requi' (todos quedaron en False) solo puede ser adoptado por una requisición si ninguna
+        # orden lo reclamó.
+        for es_requi, codigo, nombre in sorted(grupos, key=lambda llave: llave[0]):
+            cantidad = sum(grupos[(es_requi, codigo, nombre)].mapped('cantidad'))
+            if not cantidad:
+                continue
+            vals = {'codigo': codigo, 'nombre': nombre, 'cantidad': cantidad, 'requi': es_requi}
+
+            material = self.search([('codigo', '=', codigo), ('nombre', '=', nombre), ('requi', '=', es_requi)], limit=1)
+            if not material and es_requi:
+                # Reutiliza el registro anterior para no perder proveedor y precios ya capturados
+                material = self.search([('codigo', '=', codigo), ('nombre', '=', nombre), ('requi', '=', False),
+                                        ('id', 'not in', vigentes.ids)], limit=1)
+            # Valores sugeridos solo para los campos vacíos: no pisan lo que ya capturó compras.
+            # Sin precio registrado se quedan en cero.
+            precio = precios.get((codigo, nombre))
+            if precio and not material.mostrador:
+                vals['mostrador'] = precio.precio
+            if precio and not material.mayoreo:
+                vals['mayoreo'] = precio.mayoreo
+                if not material.unitario:
+                    vals['unitario'] = precio.mayoreo  # igual que al capturar Mayoreo en la vista OWL
+            if not material.fecha_recepcion:
+                vals['fecha_recepcion'] = hoy
+
+            if material:
+                material.write(vals)
+            else:
+                material = self.create(vals)
+            vigentes |= material
+
+        # Materiales que ya fueron borrados de sus órdenes o cuya cantidad es cero
+        (self.search([]) - vigentes).unlink()
+        return vigentes
+
+class MaterialCotizacion(models.Model):
+    """Precio que dio un proveedor para un material en cotización. Compras cotiza con varios
+    proveedores (la vista OWL pide tres) y el seleccionado llena proveedor, mostrador, mayoreo y
+    P. unitario del material."""
+    _name = "dtm.compras.material.cotizacion"
+    _description = "Cotización de un proveedor para un material"
+    _order = "id"
+
+    material_id = fields.Many2one("dtm.compras.material", required=True, ondelete="cascade", index=True)
+    proveedor_id = fields.Many2one("dtm.compras.proveedor", string="Proveedor", required=True)
+    precio = fields.Float(string="Precio")
+    fecha_entrega = fields.Date(string="Fecha de entrega")
+    forma_pago = fields.Selection([('credito', 'Crédito'), ('contado', 'Contado')], string="Forma de pago")
+    costo_envio = fields.Float(string="Costo de envío")
+    seleccionado = fields.Boolean(string="Seleccionado")
+
+    _sql_constraints = [
+        ('proveedor_unico', 'unique(material_id, proveedor_id)',
+         'Ese proveedor ya tiene una cotización para este material.'),
+    ]
+
 
 class CompraConfirmacionWizard(models.TransientModel):
     _name = "dtm.compras.confirm.wizard"

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Clases base de Cotizaciones ("comprascot-") + propias del modal ("comprasprec-",
+         ver static/src/css/precios_modal.css) -->
+    <t t-name="dtm_compras.precios_modal" owl="1">
+        <div class="comprascot-overlay comprascot-overlay--open" t-on-click.self="() => props.onClose()">
+            <div class="comprascot-modal comprasprec-modal" role="dialog" aria-modal="true" aria-labelledby="comprasprec-titulo">
+                <div class="comprascot-mhead">
+                    <div>
+                        <h3 id="comprasprec-titulo" class="comprascot-mtitle">Tabla de precios</h3>
+                        <div class="comprascot-meta">Último precio registrado por material</div>
+                    </div>
+                    <button class="comprascot-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasprec-filtros">
+                    <input type="search" class="comprascot-input comprasprec-buscar" placeholder="Buscar por código o nombre"
+                           aria-label="Buscar por código o nombre" t-model="state.busqueda"/>
+                    <select class="comprascot-input" aria-label="Tipo de material" t-model="state.tipo">
+                        <option value="">Todos los tipos</option>
+                        <option value="Directo">Directo</option>
+                        <option value="Indirecto">Indirecto</option>
+                    </select>
+                    <span t-if="!state.cargando and !state.error" class="comprascot-unit">
+                        <t t-esc="preciosFiltrados.length"/> de <t t-esc="state.precios.length"/> materiales
+                    </span>
+                </div>
+
+                <div class="comprasprec-body">
+                    <div class="comprascot-mtable">
+                        <div class="comprasprec-rowh">
+                            <div>Código</div>
+                            <div>Tipo</div>
+                            <div>Material</div>
+                            <div class="comprascot-r">Mostrador</div>
+                            <div class="comprascot-r">Mayoreo</div>
+                        </div>
+
+                        <div t-if="state.cargando" class="comprascot-empty">
+                            <i class="fa fa-spinner fa-spin"/> Cargando precios...
+                        </div>
+                        <div t-elif="state.error" class="comprascot-empty comprascot-mensaje-error" role="alert" t-esc="state.error"/>
+                        <div t-elif="!preciosFiltrados.length" class="comprascot-empty">
+                            <t t-if="state.busqueda or state.tipo">Sin precios con estos filtros</t>
+                            <t t-else="">No hay precios registrados</t>
+                        </div>
+                        <t t-else="">
+                            <div t-foreach="preciosFiltrados" t-as="precio" t-key="precio.id" class="comprasprec-row">
+                                <div class="comprascot-cod" t-esc="precio.codigo"/>
+                                <div>
+                                    <span t-if="precio.tipo_material"
+                                          t-attf-class="comprasprec-tipo {{claseTipo(precio.tipo_material)}}"
+                                          t-esc="precio.tipo_material"/>
+                                    <span t-else="" class="comprascot-dim">—</span>
+                                </div>
+                                <div class="comprasprec-nombre" t-esc="precio.nombre"/>
+                                <div class="comprascot-num" t-esc="formatoMoneda(precio.precio)"/>
+                                <div class="comprascot-num" t-esc="formatoMoneda(precio.mayoreo)"/>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="comprascot-mfoot">
+                    <button class="comprascot-btn" t-on-click="() => this.cargarPrecios()" t-att-disabled="state.cargando">
+                        <i class="fa fa-refresh"/> Actualizar
+                    </button>
+                    <button class="comprascot-btn" t-on-click="() => props.onClose()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

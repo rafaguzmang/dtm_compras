@@ -1,0 +1,137 @@
+/* =====================================================================
+   Modal de seguimiento (dtm_compras)
+   Se renderiza dentro de ".comprascot" y reutiliza sus variables y clases
+   base (overlay, modal, input, botones, pills, folios). Aquí solo va lo
+   propio, con el prefijo "comprasseg-". No usar selectores globales.
+   ===================================================================== */
+
+.comprasseg-modal {
+    width: min(1240px, 100%);
+    height: 90vh;
+}
+
+.comprasseg-filtros {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--comprascot-line);
+}
+.comprasseg-buscar {
+    flex: 1 1 320px;
+}
+
+.comprasseg-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px 22px;
+    display: grid;
+    gap: 22px;
+    align-content: start;
+}
+
+/* ---------- Cliente ---------- */
+.comprasseg-cliente {
+    display: grid;
+    gap: 12px;
+}
+.comprasseg-cliente-nombre {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--comprascot-ink);
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--comprascot-ink);
+}
+
+/* ---------- Orden ---------- */
+.comprasseg-orden {
+    border: 1px solid var(--comprascot-line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--comprascot-card);
+}
+.comprasseg-ohead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: var(--comprascot-paper);
+}
+.comprasseg-oinfo {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.comprasseg-otitulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.comprasseg-oacciones {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.comprasseg-pdf {
+    padding: 6px 12px;
+    font-size: 13px;
+    text-decoration: none;
+}
+.comprasseg-pdf:hover {
+    color: var(--comprascot-ink);
+    border-color: #b9ae9e;
+}
+
+/* ---------- Tabla de materiales ---------- */
+.comprasseg-tabla {
+    overflow-x: auto;
+}
+/* Código | Material | Req. | Inv. | Comp. | Proveedor | Costo | En compras | Status */
+.comprasseg-rowh,
+.comprasseg-row {
+    display: grid;
+    grid-template-columns: 70px minmax(240px, 1fr) 54px 54px 58px 130px 104px 96px 118px;
+    gap: 10px;
+    align-items: center;
+    padding: 0 14px;
+}
+.comprasseg-rowh {
+    height: 32px;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+    border-top: 1px solid var(--comprascot-line);
+}
+.comprasseg-row {
+    min-height: 40px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top: 1px solid #f0ece5;
+}
+.comprasseg-row:hover {
+    background: #faf7f1;
+}
+.comprasseg-mat {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.comprasseg-notas {
+    display: block;
+    color: var(--comprascot-mute);
+    font-size: 12px;
+    font-style: italic;
+}
+
+@media (max-width: 1000px) {
+    .comprasseg-rowh { display: none; }
+    .comprasseg-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .comprasseg-mat { grid-column: 1 / -1; }
+}

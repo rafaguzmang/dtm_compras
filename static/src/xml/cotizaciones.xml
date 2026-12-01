@@ -1,8 +1,314 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="dtm_compras.cotizaciones" owl="1">
-        <div class="o_dtm_cotizaciones">
-            <h2>Hola desde cotizaciones</h2>
+    <!-- Todas las clases usan el prefijo "comprascot-" (ver static/src/css/cotizaciones.css) -->
+    <t t-name="dtm_compras.cotizaciones_nuevo" owl="1">
+        <div class="comprascot">
+            <div class="comprascot-wrap">
+                <header class="comprascot-top">
+                    <div>
+                        <p class="comprascot-eyebrow">Diseño y Transformaciones Metálicas</p>
+                        <h1 class="comprascot-title">Cotizaciones</h1>
+                    </div>
+                    <div class="comprascot-actions">
+                        <button class="comprascot-btn" t-on-click="() => this.state.seguimientoAbierto = true">
+                            <i class="fa fa-list-alt"/> Seguimiento
+                        </button>
+                        <button class="comprascot-btn" t-on-click="() => this.state.preciosAbierto = true">
+                            <i class="fa fa-tags"/> Precios
+                        </button>
+                        <button class="comprascot-btn" t-on-click="() => this.cargarMateriales()" t-att-disabled="state.cargando">
+                            <i class="fa fa-refresh"/> Actualizar
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Filtros: solo se aplican a la tabla de material directo (OT, NPI, otros) -->
+                <div class="comprascot-filterbar">
+                    <div class="comprascot-filters">
+                        <select class="comprascot-input" t-model="state.filtros.folio">
+                            <option value="">Todas las órdenes</option>
+                            <option t-foreach="opcionesFolio" t-as="orden" t-key="orden.clave"
+                                    t-att-value="orden.clave" t-esc="orden.etiqueta"/>
+                        </select>
+                        <select class="comprascot-input" t-model="state.filtros.codigo">
+                            <option value="">Todos los códigos</option>
+                            <option t-foreach="opcionesCodigo" t-as="codigo" t-key="codigo.clave"
+                                    t-att-value="codigo.clave" t-esc="codigo.etiqueta"/>
+                        </select>
+                        <select class="comprascot-input" t-model="state.filtros.cliente">
+                            <option value="">Todos los clientes</option>
+                            <option t-foreach="opcionesCliente" t-as="cliente" t-key="cliente"
+                                    t-att-value="cliente" t-esc="cliente"/>
+                        </select>
+                        <select class="comprascot-input" t-model="state.filtros.proveedor">
+                            <option value="">Todos los proveedores</option>
+                            <option value="sin">Sin proveedor</option>
+                            <option t-foreach="opcionesProveedor" t-as="proveedor" t-key="proveedor.id"
+                                    t-att-value="proveedor.id" t-esc="proveedor.nombre"/>
+                        </select>
+                        <button class="comprascot-ghost" t-on-click="limpiarFiltros"
+                                t-att-disabled="!filtrosActivos.length">Limpiar filtros</button>
+                    </div>
+                    <div class="comprascot-chips">
+                        <t t-if="filtrosActivos.length">
+                            <button t-foreach="filtrosActivos" t-as="filtro" t-key="filtro.clave"
+                                    class="comprascot-chip" t-on-click="() => this.quitarFiltro(filtro.clave)">
+                                <t t-esc="filtro.etiqueta"/>: <t t-esc="filtro.valor"/> ✕
+                            </button>
+                        </t>
+                        <span t-else="">Sin filtros activos · los filtros aplican a material directo</span>
+                    </div>
+                </div>
+
+                <div t-if="state.cargando" class="comprascot-loading">
+                    <i class="fa fa-spinner fa-spin"/> Cargando materiales...
+                </div>
+
+                <div t-elif="state.error" class="comprascot-error" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+
+                <t t-else="">
+                    <section t-foreach="zonas" t-as="zona" t-key="zona.clave"
+                             t-attf-class="comprascot-zone comprascot-zone--{{zona.clave}}">
+                        <t t-set="materiales" t-value="materialesDe(zona)"/>
+                        <t t-set="resumen" t-value="resumenDe(zona)"/>
+                        <div class="comprascot-zhead">
+                            <div>
+                                <span class="comprascot-kicker" t-esc="zona.kicker"/>
+                                <h2 class="comprascot-ztitle" t-esc="zona.titulo"/>
+                                <p class="comprascot-zdesc" t-esc="zona.descripcion"/>
+                            </div>
+                            <div class="comprascot-stats">
+                                <span class="comprascot-stat">
+                                    <b t-esc="resumen.materiales"/>
+                                    <t t-if="zona.filtrable and filtrosActivos.length">de <t t-esc="totalDe(zona)"/> </t>materiales
+                                </span>
+                                <span class="comprascot-stat"><b t-esc="resumen.sinProveedor"/>sin proveedor</span>
+                                <span class="comprascot-stat"><b t-esc="formatoMoneda(resumen.total)"/>total</span>
+                            </div>
+                        </div>
+
+                        <div class="comprascot-table">
+                            <div class="comprascot-rhead">
+                                <div>Código</div>
+                                <div>Material</div>
+                                <div>Órdenes</div>
+                                <div class="comprascot-r">Cant.</div>
+                                <div>Proveedor</div>
+                                <div class="comprascot-r">P. unit.</div>
+                                <div class="comprascot-r">Total</div>
+                                <div>Fecha estimada</div>
+                            </div>
+
+                            <div t-if="!materiales.length" class="comprascot-empty">
+                                <t t-if="zona.filtrable and filtrosActivos.length">Sin materiales con estos filtros</t>
+                                <t t-else="">No hay materiales por cotizar</t>
+                            </div>
+
+                            <div t-foreach="materiales" t-as="material" t-key="material.id"
+                                 t-att-class="'comprascot-row' + (material.retrazo ? ' comprascot-row--retrazo' : '')"
+                                 t-on-click="() => this.abrirModal(material)">
+                                <div class="comprascot-cod" t-esc="material.codigo"/>
+                                <div class="comprascot-mat">
+                                    <b t-esc="material.nombre"/>
+                                    <small>
+                                        <t t-if="clientesDe(material)"><t t-esc="clientesDe(material)"/> · </t>
+                                        <t t-esc="solicitantesDe(material) or 'Solicitante por definir'"/>
+                                    </small>
+                                    <small t-if="material.observacion" class="comprascot-obs" t-esc="material.observacion"/>
+                                </div>
+                                <div class="comprascot-fols">
+                                    <span t-foreach="foliosDe(material)" t-as="orden" t-key="orden_index"
+                                          t-attf-class="comprascot-fol {{claseFolio(orden.tipo)}}"
+                                          t-att-title="orden.tipo + ' · ' + orden.cantidad + ' pza'"
+                                          t-esc="orden.folio"/>
+                                </div>
+                                <div class="comprascot-num" t-esc="material.cantidad"/>
+                                <div>
+                                    <t t-if="material.proveedor" t-esc="material.proveedor"/>
+                                    <span t-else="" class="comprascot-dim">Sin proveedor</span>
+                                </div>
+                                <div class="comprascot-num" t-esc="formatoMoneda(material.unitario)"/>
+                                <div class="comprascot-num" t-esc="formatoMoneda(material.costo)"/>
+                                <div t-esc="material.fecha_recepcion or ''"/>
+                            </div>
+                        </div>
+                    </section>
+                </t>
+            </div>
+            <!-- Modal: overlay fijo + caja de diálogo, se muestra con t-if según state.modalMaterial -->
+            <div t-if="state.modalMaterial" class="comprascot-overlay comprascot-overlay--open"
+                 t-on-click.self="() => this.cerrarModal()">
+                <div class="comprascot-modal" role="dialog" aria-modal="true" aria-labelledby="comprascot-mtitle">
+                    <div class="comprascot-mhead">
+                        <div>
+                            <h3 id="comprascot-mtitle" class="comprascot-mtitle" t-esc="state.modalMaterial.nombre"/>
+                            <div class="comprascot-meta">Código <t t-esc="state.modalMaterial.codigo"/></div>
+                        </div>
+                        <button class="comprascot-xbtn" aria-label="Cerrar" t-on-click="() => this.cerrarModal()">✕</button>
+                    </div>
+                    <t t-set="resumen" t-value="resumenModal"/>
+                    <div class="comprascot-mbody">
+                        <!-- Órdenes que solicitan el material (dtm.compras.requerido) -->
+                        <div class="comprascot-mtable">
+                            <div class="comprascot-orowh">
+                                <div>Orden</div>
+                                <div>Tipo</div>
+                                <div class="comprascot-r">Ver.</div>
+                                <div>Solicita</div>
+                                <div class="comprascot-r">Cant.</div>
+                                <div class="comprascot-r">% total</div>
+                                <div>Nesteo</div>
+                                <div/>
+                            </div>
+
+                            <div t-if="state.modalCargando" class="comprascot-empty">
+                                <i class="fa fa-spinner fa-spin"/> Cargando órdenes...
+                            </div>
+                            <div t-elif="state.modalError" class="comprascot-empty comprascot-mensaje-error" t-esc="state.modalError"/>
+                            <div t-elif="!state.modalOrdenes.length" class="comprascot-empty">
+                                No hay órdenes que soliciten este material
+                            </div>
+                            <t t-else="">
+                                <div t-foreach="state.modalOrdenes" t-as="orden" t-key="orden.id" class="comprascot-orow">
+                                    <div class="comprascot-cod" t-esc="orden.folio"/>
+                                    <div>
+                                        <span t-attf-class="comprascot-fol {{claseFolio(orden.tipo)}}" t-esc="orden.tipo"/>
+                                    </div>
+                                    <div class="comprascot-num" t-esc="orden.revision"/>
+                                    <div class="comprascot-c">
+                                        <t t-esc="orden.solicita or '—'"/>
+                                        <small t-if="orden.extra_materials" class="comprascot-extra">Material extra</small>
+                                    </div>
+                                    <div class="comprascot-num" t-esc="orden.cantidad"/>
+                                    <div class="comprascot-num comprascot-dim" t-esc="porcentajeDe(orden, resumen.piezas)"/>
+                                    <div>
+                                        <i t-if="orden.nesteo" class="fa fa-check comprascot-ok-icon" title="Nesteo"/>
+                                        <span t-else="" class="comprascot-dim">—</span>
+                                    </div>
+                                    <div>
+                                        <button class="comprascot-xbtn comprascot-quitar" title="Quitar de esta compra"
+                                                aria-label="Quitar de esta compra"
+                                                t-on-click="() => this.quitarOrden(orden)">✕</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- Resumen y campos editables del material (dtm.compras.material).
+                             Cada campo se guarda con t-on-change: al salir del input o con Enter. -->
+                        <t t-set="material" t-value="state.modalMaterial"/>
+                        <div class="comprascot-side">
+                            <div class="comprascot-unit">Total de esta compra</div>
+                            <!-- Si se quitaron órdenes, el total es solo de las que quedan -->
+                            <t t-set="piezasCompra" t-value="state.modalQuitadas ? resumen.piezas : material.cantidad"/>
+                            <div class="comprascot-big" t-esc="formatoMoneda(piezasCompra * material.unitario)"/>
+                            <div class="comprascot-unit">
+                                <t t-esc="piezasCompra"/> pza × <t t-esc="formatoMoneda(material.unitario)"/>
+                            </div>
+
+                            <!-- El proveedor se asigna desde el popup de cotizaciones (ProveedoresModal) -->
+                            <div class="comprascot-field">
+                                <!-- Sin permiso de cotizaciones (grupo restringido) solo se ve el proveedor -->
+                                <t t-if="!state.puedeCotizar">Proveedor</t>
+                                <button t-else="" class="comprasprov-trigger" t-on-click="() => this.state.proveedoresAbierto = true">
+                                    <span><i class="fa fa-pencil"/> Proveedor</span>
+                                    <small><t t-esc="(material.cotizaciones or []).length"/> de <t t-esc="minCotizaciones"/> cotizaciones</small>
+                                </button>
+                                <span t-if="material.proveedor" class="comprasprov-etiqueta" t-esc="material.proveedor"/>
+                                <span t-else="" class="comprasprov-etiqueta comprasprov-etiqueta--vacia">Sin proveedor</span>
+                            </div>
+                            <div class="comprascot-field-row">
+                                <label class="comprascot-field">Mostrador
+                                    <input type="number" min="0" step="0.01" class="comprascot-input"
+                                           t-att-value="material.mostrador"
+                                           t-on-keydown="alPresionarTecla"
+                                           t-on-change="(ev) => this.guardarCampo(material, 'mostrador', ev)"/>
+                                </label>
+                                <label class="comprascot-field">Mayoreo
+                                    <input type="number" min="0" step="0.01" class="comprascot-input"
+                                           t-att-value="material.mayoreo"
+                                           t-on-keydown="alPresionarTecla"
+                                           t-on-change="(ev) => this.guardarCampo(material, 'mayoreo', ev)"/>
+                                </label>
+                            </div>
+                            <label class="comprascot-field">Precio unitario
+                                <input type="number" min="0" step="0.01" class="comprascot-input"
+                                       t-att-value="material.unitario"
+                                       t-on-keydown="alPresionarTecla"
+                                       t-on-change="(ev) => this.guardarCampo(material, 'unitario', ev)"/>
+                            </label>
+                            <label class="comprascot-field">Fecha estimada
+                                <input type="date" class="comprascot-input"
+                                       t-att-value="material.fecha_recepcion or ''"
+                                       t-on-keydown="alPresionarTecla"
+                                       t-on-change="(ev) => this.guardarCampo(material, 'fecha_recepcion', ev)"/>
+                            </label>
+                            <label class="comprascot-field">Observaciones
+                                <input type="text" class="comprascot-input"
+                                       t-att-value="material.observacion or ''"
+                                       t-on-keydown="alPresionarTecla"
+                                       t-on-change="(ev) => this.guardarCampo(material, 'observacion', ev)"/>
+                            </label>
+
+                            <div t-if="state.modalGuardado"
+                                 t-attf-class="comprascot-guardado comprascot-guardado--{{state.modalGuardado.tipo}}">
+                                <i t-if="state.modalGuardado.tipo === 'guardando'" class="fa fa-spinner fa-spin"/>
+                                <i t-elif="state.modalGuardado.tipo === 'ok'" class="fa fa-check"/>
+                                <i t-else="" class="fa fa-exclamation-triangle"/>
+                                <t t-esc="' ' + state.modalGuardado.texto"/>
+                            </div>
+
+                            <dl class="comprascot-datos">
+                                <dt>Órdenes</dt>
+                                <dd t-esc="resumen.ordenes"/>
+                                <dt>Con nesteo</dt>
+                                <dd t-esc="resumen.nesteo"/>
+                            </dl>
+                        </div>
+                    </div>
+                    <div class="comprascot-mfoot">
+                        <div class="comprascot-mfoot-izq">
+                            <!-- Visible solo para los correos de CORREOS_COMPRA (controllers/controller.py)
+                                 y cuando proveedor, mostrador, mayoreo, P. unitario y fecha están llenos -->
+                            <t t-set="faltantes" t-value="camposFaltantes(state.modalMaterial)"/>
+                            <span t-if="state.puedeComprar and faltantes.length" class="comprascot-unit comprascot-faltan">
+                                Para comprar falta: <t t-esc="faltantes.join(', ')"/>
+                            </span>
+                            <button t-if="state.puedeComprar and !faltantes.length" class="comprascot-btn comprascot-btn-p"
+                                    t-att-disabled="state.modalCargando or state.comprando or !state.modalOrdenes.length"
+                                    t-on-click="() => this.comprar()">
+                                <t t-if="state.comprando"><i class="fa fa-spinner fa-spin"/> Comprando…</t>
+                                <t t-else="">Comprar</t>
+                            </button>
+                            <span class="comprascot-unit">
+                                <t t-if="state.modalQuitadas">
+                                    <t t-esc="state.modalQuitadas"/> orden(es) quitada(s) de esta compra. Cierra y vuelve a abrir para restaurarlas.
+                                </t>
+                                <t t-elif="!state.modalCargando and state.modalOrdenes.length and resumen.piezas !== state.modalMaterial.cantidad">
+                                    Las órdenes suman <t t-esc="resumen.piezas"/> pza y el material tiene <t t-esc="state.modalMaterial.cantidad"/> pza.
+                                </t>
+                            </span>
+                        </div>
+                        <button class="comprascot-btn" t-on-click="() => this.cerrarModal()">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Popup de cotizaciones de proveedores, encima del modal del material
+                 (static/src/js/proveedores_modal.js) -->
+            <ProveedoresModal t-if="state.modalMaterial and state.proveedoresAbierto and state.puedeCotizar"
+                              material="state.modalMaterial"
+                              proveedores="state.proveedores"
+                              onSaved="(actualizado) => this.alGuardarCotizaciones(actualizado)"
+                              onClose="() => this.state.proveedoresAbierto = false"/>
+
+            <!-- Modal de la tabla de precios (static/src/js/precios_modal.js) -->
+            <PreciosModal t-if="state.preciosAbierto" onClose="() => this.state.preciosAbierto = false"/>
+
+            <!-- Modal de seguimiento de OT/NPI (static/src/js/seguimiento_modal.js) -->
+            <SeguimientoModal t-if="state.seguimientoAbierto" onClose="() => this.state.seguimientoAbierto = false"/>
         </div>
     </t>
 </templates>

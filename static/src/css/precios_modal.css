@@ -1,0 +1,94 @@
+/* =====================================================================
+   Modal de tabla de precios (dtm_compras)
+   Se renderiza dentro de ".comprascot" y reutiliza sus variables y clases
+   base (overlay, modal, input, botones, tabla). Aquí solo va lo propio,
+   con el prefijo "comprasprec-". No usar selectores globales.
+   ===================================================================== */
+
+.comprasprec-modal {
+    width: min(900px, 100%);
+    height: 90vh;
+}
+
+.comprasprec-filtros {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 14px 22px;
+}
+.comprasprec-buscar {
+    flex: 1 1 280px;
+}
+
+.comprasprec-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    /* Sin padding arriba: el encabezado sticky se pega al borde superior de este contenedor
+       de scroll y, con padding, las filas se verían pasar por encima de él. */
+    padding: 0 22px 16px;
+}
+
+/* comprascot-mtable usa overflow: hidden, que rompe el encabezado sticky; clip recorta
+   las esquinas redondeadas sin crear un contenedor de scroll */
+.comprasprec-body .comprascot-mtable {
+    overflow: clip;
+}
+
+/* Código | Tipo | Material | Mostrador | Mayoreo */
+.comprasprec-rowh,
+.comprasprec-row {
+    display: grid;
+    grid-template-columns: 80px 90px minmax(220px, 1fr) 110px 110px;
+    gap: 12px;
+    align-items: center;
+    padding: 0 14px;
+}
+.comprasprec-rowh {
+    position: sticky;
+    top: 0;
+    height: 34px;
+    z-index: 1;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprascot-mute);
+}
+.comprasprec-row {
+    min-height: 42px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-top: 1px solid #f0ece5;
+}
+.comprasprec-row:hover {
+    background: #faf7f1;
+}
+.comprasprec-nombre {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Mismos colores que las zonas de Cotizaciones: directo = proyectos, indirecto = producción */
+.comprasprec-tipo {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--comprascot-paper);
+}
+.comprasprec-tipo--Directo {
+    background: var(--comprascot-proj-soft);
+    color: var(--comprascot-proj);
+}
+.comprasprec-tipo--Indirecto {
+    background: var(--comprascot-prod-soft);
+    color: var(--comprascot-prod);
+}
+
+@media (max-width: 1000px) {
+    .comprasprec-rowh { display: none; }
+    .comprasprec-row { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .comprasprec-nombre { grid-column: 1 / -1; }
+}

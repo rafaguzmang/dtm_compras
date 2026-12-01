@@ -1,0 +1,68 @@
+
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Clases base de Cotizaciones ("comprascot-") + propias del popup ("comprasprov-",
+         ver static/src/css/proveedores_modal.css) -->
+    <t t-name="dtm_compras.proveedores_modal" owl="1">
+        <div class="comprascot-overlay comprascot-overlay--open comprasprov-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprascot-modal comprasprov-modal" role="dialog" aria-modal="true" aria-labelledby="comprasprov-titulo">
+                <div class="comprascot-mhead">
+                    <div>
+                        <h3 id="comprasprov-titulo" class="comprascot-mtitle">Cotizar proveedores</h3>
+                        <div class="comprascot-meta">
+                            <t t-esc="props.material.nombre"/> · Código <t t-esc="props.material.codigo"/>
+                        </div>
+                    </div>
+                    <button class="comprascot-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasprov-body">
+                    <div class="comprasprov-rowh">
+                        <div/>
+                        <div>Proveedor</div>
+                        <div>Precio</div>
+                    </div>
+                    <ul class="comprasprov-lista">
+                        <li t-foreach="state.renglones" t-as="renglon" t-key="renglon.clave"
+                            t-att-class="'comprasprov-row' + (elegido(renglon) ? ' comprasprov-row--sel' : '')">
+                            <input type="checkbox" class="comprasprov-check"
+                                   t-att-checked="elegido(renglon)"
+                                   t-att-disabled="!completo(renglon)"
+                                   t-att-title="completo(renglon) ? 'Usar esta cotización' : 'Elige proveedor y precio para poder seleccionarla'"
+                                   aria-label="Usar esta cotización"
+                                   t-on-change="(ev) => this.seleccionar(renglon, ev)"/>
+                            <select class="comprascot-input" aria-label="Proveedor"
+                                    t-model="renglon.proveedorId">
+                                <option value="">Elige un proveedor</option>
+                                <option t-foreach="props.proveedores" t-as="proveedor" t-key="proveedor.id"
+                                        t-att-value="proveedor.id"
+                                        t-att-disabled="ocupado(proveedor.id, renglon)"
+                                        t-esc="proveedor.nombre"/>
+                            </select>
+                            <input type="number" min="0" step="0.01" class="comprascot-input" placeholder="0.00"
+                                   aria-label="Precio" t-model="renglon.precio"/>
+                        </li>
+                    </ul>
+                    <p class="comprascot-note">
+                        La cotización seleccionada llena proveedor, mostrador, mayoreo y precio unitario.
+                    </p>
+                    <div t-if="state.error" class="comprascot-error" role="alert" t-esc="state.error"/>
+                </div>
+
+                <div class="comprascot-mfoot">
+                    <span t-attf-class="comprascot-pill {{capturadas >= minimo ? 'comprascot-st-aprobado' : 'comprascot-st-pend'}}">
+                        <t t-esc="capturadas"/> de <t t-esc="minimo"/> cotizaciones
+                    </span>
+                    <div class="comprasprov-botones">
+                        <button class="comprascot-btn" t-on-click="() => props.onClose()">Cancelar</button>
+                        <button class="comprascot-btn comprascot-btn-p" t-att-disabled="state.guardando"
+                                t-on-click="() => this.guardar()">
+                            <t t-if="state.guardando"><i class="fa fa-spinner fa-spin"/> Guardando…</t>
+                            <t t-else="">Guardar</t>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

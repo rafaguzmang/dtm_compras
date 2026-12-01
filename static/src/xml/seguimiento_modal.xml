@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Clases base de Cotizaciones ("comprascot-") + propias del modal ("comprasseg-",
+         ver static/src/css/seguimiento_modal.css) -->
+    <t t-name="dtm_compras.seguimiento_modal" owl="1">
+        <div class="comprascot-overlay comprascot-overlay--open" t-on-click.self="() => props.onClose()">
+            <div class="comprascot-modal comprasseg-modal" role="dialog" aria-modal="true" aria-labelledby="comprasseg-titulo">
+                <div class="comprascot-mhead">
+                    <div>
+                        <h3 id="comprasseg-titulo" class="comprascot-mtitle">Seguimiento</h3>
+                        <div class="comprascot-meta">Materiales de las OT y NPI con al menos un material en cotización</div>
+                    </div>
+                    <button class="comprascot-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasseg-filtros">
+                    <input type="search" class="comprascot-input comprasseg-buscar"
+                           placeholder="Buscar por cliente, orden o producto"
+                           aria-label="Buscar por cliente, orden o producto" t-model="state.busqueda"/>
+                    <span t-if="!state.cargando and !state.error" class="comprascot-unit">
+                        <t t-esc="state.clientes.length"/> clientes · <t t-esc="totalOrdenes"/> órdenes
+                    </span>
+                </div>
+
+                <div class="comprasseg-body">
+                    <div t-if="state.cargando" class="comprascot-empty">
+                        <i class="fa fa-spinner fa-spin"/> Cargando seguimiento...
+                    </div>
+                    <div t-elif="state.error" class="comprascot-error" role="alert" t-esc="state.error"/>
+                    <div t-elif="!clientesFiltrados.length" class="comprascot-empty">
+                        <t t-if="state.busqueda">Sin órdenes con esta búsqueda</t>
+                        <t t-else="">No hay órdenes con material en cotización</t>
+                    </div>
+
+                    <section t-foreach="clientesFiltrados" t-as="cliente" t-key="cliente.cliente" class="comprasseg-cliente">
+                        <h4 class="comprasseg-cliente-nombre" t-esc="cliente.cliente"/>
+
+                        <article t-foreach="cliente.ordenes" t-as="orden" t-key="orden.clave" class="comprasseg-orden">
+                            <div class="comprasseg-ohead">
+                                <div class="comprasseg-oinfo">
+                                    <div class="comprasseg-otitulo">
+                                        <span t-attf-class="comprascot-fol {{claseFolio(orden.tipo)}}">
+                                            <t t-esc="orden.tipo"/> <t t-esc="orden.folio"/>
+                                        </span>
+                                        <b t-esc="orden.producto or 'Sin producto'"/>
+                                    </div>
+                                    <div class="comprascot-unit">
+                                        Ver. <t t-esc="orden.revision"/>
+                                        · Diseñador: <t t-esc="orden.disenador or '—'"/>
+                                        · Entrega: <t t-esc="orden.entrega or 'Sin fecha'"/>
+                                    </div>
+                                </div>
+                                <div class="comprasseg-oacciones">
+                                    <span t-if="orden.falta_nesteo" class="comprascot-pill comprascot-st-pend">Falta nesteo</span>
+                                    <a t-if="orden.po_pdf_url" t-att-href="orden.po_pdf_url" target="_blank"
+                                       rel="noopener" class="comprascot-btn comprasseg-pdf">
+                                        <i class="fa fa-file-pdf-o"/> Ver P.O.
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="comprasseg-tabla">
+                                <div class="comprasseg-rowh">
+                                    <div>Código</div>
+                                    <div>Material</div>
+                                    <div class="comprascot-r" title="Cantidad requerida en la orden">Req.</div>
+                                    <div class="comprascot-r" title="Apartado de inventario">Inv.</div>
+                                    <div class="comprascot-r" title="Por comprar">Comp.</div>
+                                    <div>Proveedor</div>
+                                    <div class="comprascot-r">Costo</div>
+                                    <div>En compras</div>
+                                    <div>Status</div>
+                                </div>
+                                <div t-foreach="orden.materiales" t-as="material" t-key="material.id" class="comprasseg-row">
+                                    <div class="comprascot-cod" t-esc="material.codigo"/>
+                                    <div class="comprasseg-mat">
+                                        <t t-esc="material.nombre"/>
+                                        <small t-if="material.notas" class="comprasseg-notas" t-esc="material.notas"/>
+                                    </div>
+                                    <div class="comprascot-num" t-esc="material.requerido"/>
+                                    <div class="comprascot-num" t-esc="material.inventario"/>
+                                    <div class="comprascot-num" t-esc="material.comprar"/>
+                                    <div>
+                                        <t t-if="material.proveedor" t-esc="material.proveedor"/>
+                                        <span t-else="" class="comprascot-dim">—</span>
+                                    </div>
+                                    <div class="comprascot-num">
+                                        <t t-if="material.costo" t-esc="formatoMoneda(material.costo)"/>
+                                        <span t-else="" class="comprascot-dim">—</span>
+                                    </div>
+                                    <div t-esc="material.en_compras or '—'"/>
+                                    <div>
+                                        <span t-if="material.status"
+                                              t-attf-class="comprascot-pill {{claseStatus(material.status)}}"
+                                              t-esc="material.status"/>
+                                        <span t-else="" class="comprascot-dim">—</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    </section>
+                </div>
+
+                <div class="comprascot-mfoot">
+                    <button class="comprascot-btn" t-on-click="() => this.cargarSeguimiento()" t-att-disabled="state.cargando">
+                        <i class="fa fa-refresh"/> Actualizar
+                    </button>
+                    <button class="comprascot-btn" t-on-click="() => props.onClose()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
