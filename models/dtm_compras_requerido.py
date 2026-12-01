@@ -43,7 +43,7 @@ class Compras(models.Model):#Requerido Old
         a_borrar = self.env['dtm.compras.requerido']
 
         for record in get_this:
-            llave = (record.orden_trabajo, record.tipo_orden, record.revision_ot, record.codigo, record.name, record.cantidad,record.extra_materials)  # lo que define "duplicado"
+            llave = (record.orden_trabajo, record.tipo_orden, record.revision_ot, record.codigo, record.nombre, record.cantidad,record.extra_materials)  # lo que define "duplicado"
             if llave in vistos:
                 a_borrar |= record
             else:
