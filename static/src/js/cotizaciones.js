@@ -30,6 +30,9 @@ export class Cotizaciones extends Component {
             proveedoresAbierto: false, // popup de cotizaciones de proveedores (ProveedoresModal)
             // Filtros de la tabla de material directo (t-model en el XML)
             filtros: { folio: "", codigo: "", cliente: "", proveedor: "" },
+            // Selección manual de filas del material directo (para juntarlas y hacer screenshot).
+            // modo: "" = sin usar, "eligiendo" = se muestran checkboxes, "filtrado" = solo las elegidas
+            seleccion: { modo: "", ids: {} },
         });
 
         // Zonas de la vista: arriba material directo (OT, NPI, otros), abajo indirecto (Requi)
@@ -372,6 +375,9 @@ export class Cotizaciones extends Component {
         if (f.cliente && !ordenes.some((o) => o.cliente === f.cliente)) {
             return false;
         }
+        if (this.state.seleccion.modo === "filtrado" && !this.state.seleccion.ids[material.id]) {
+            return false;
+        }
         if (f.proveedor === "sin") {
             if (material.proveedor_id) {
                 return false;
@@ -397,22 +403,69 @@ export class Cotizaciones extends Component {
                 valor: f.proveedor === "sin" ? "Sin proveedor" : proveedor ? proveedor.nombre : f.proveedor,
             });
         }
+        if (this.state.seleccion.modo === "filtrado") {
+            activos.push({ clave: "seleccion", etiqueta: "Selección", valor: `${this.filasSeleccionadas} fila(s)` });
+        }
         return activos;
     }
 
     quitarFiltro(clave) {
-        this.state.filtros[clave] = "";
+        if (clave === "seleccion") {
+            this.cancelarSeleccion();
+        } else {
+            this.state.filtros[clave] = "";
+        }
     }
 
     limpiarFiltros() {
         for (const clave of Object.keys(this.state.filtros)) {
             this.state.filtros[clave] = "";
         }
+        this.cancelarSeleccion();
     }
 
-    clientesDe(material) {
-        const clientes = new Set((material.ordenes || []).map((o) => o.cliente).filter(Boolean));
-        return [...clientes].join(", ");
+    // ------------------------------------------------- Selección manual de filas
+    get filasSeleccionadas() {
+        return Object.keys(this.state.seleccion.ids).length;
+    }
+
+    // Botón de 3 estados: sin usar → eligiendo → filtrado → (editar) eligiendo
+    avanzarSeleccion() {
+        const seleccion = this.state.seleccion;
+        if (seleccion.modo === "eligiendo") {
+            if (this.filasSeleccionadas) {
+                seleccion.modo = "filtrado";
+            }
+        } else {
+            seleccion.modo = "eligiendo";
+        }
+    }
+
+    cancelarSeleccion() {
+        this.state.seleccion.modo = "";
+        this.state.seleccion.ids = {};
+    }
+
+    alternarFila(material) {
+        const ids = this.state.seleccion.ids;
+        if (ids[material.id]) {
+            delete ids[material.id];
+        } else {
+            ids[material.id] = true;
+        }
+    }
+
+    // Mientras se eligen filas, el clic en la fila la marca en lugar de abrir el modal
+    eligiendoEn(zona) {
+        return zona.filtrable && this.state.seleccion.modo === "eligiendo";
+    }
+
+    alClicFila(zona, material) {
+        if (this.eligiendoEn(zona)) {
+            this.alternarFila(material);
+        } else {
+            this.abrirModal(material);
+        }
     }
 
     resumenDe(zona) {
@@ -431,11 +484,6 @@ export class Cotizaciones extends Component {
             folios.set(`${orden.tipo}-${orden.folio}`, orden);
         }
         return [...folios.values()];
-    }
-
-    solicitantesDe(material) {
-        const nombres = new Set((material.ordenes || []).map((o) => o.solicita).filter(Boolean));
-        return [...nombres].join(", ");
     }
 
     claseFolio(tipo) {

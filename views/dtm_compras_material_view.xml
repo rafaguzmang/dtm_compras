@@ -7,7 +7,7 @@
             <field name="model">dtm.compras.material</field>
             <field name="arch" type="xml">
                 <tree editable="bottom" delete="false" create="false" decoration-danger="retrazo">
-                    <field name="proveedor_id" options="{'no_open':True}"/>
+                    <field name="proveedor_id" options="{'no_open':True, 'no_create':True}"/>
                     <field name="codigo" options="{'no_open':True}"/>
                     <field name="nombre"/>
                     <field name="cantidad"/>

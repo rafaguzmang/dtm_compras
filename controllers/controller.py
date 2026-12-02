@@ -71,29 +71,42 @@ class CotizacionesController(http.Controller):
             ('dtm.facturado.npi', 'id asc', 'NPI'),
             ('dtm.odt', 'revision_ot asc, id asc', None),
         ]
-        clientes = {}
+        clientes = {}  # {(tipo, folio): {'cliente': ..., 'proyecto': ...}}
         for modelo, orden, tipo_defecto in fuentes:
             if modelo not in request.env:  # el módulo que lo define puede no estar instalado
                 continue
+            campos = ['ot_number', 'tipe_order', 'name_client']
+            if 'product_name' in request.env[modelo]._fields:  # nombre del proyecto
+                campos.append('product_name')
             registros = request.env[modelo].sudo().search_read(
-                [('ot_number', 'in', list(folios))],
-                ['ot_number', 'tipe_order', 'name_client'],
-                order=orden,
+                [('ot_number', 'in', list(folios))], campos, order=orden,
             )
             for registro in registros:
                 cliente = (registro['name_client'] or '').strip()
-                if not cliente or cliente == 'Nombre del Cliente':  # valor por defecto del campo
+                if cliente == 'Nombre del Cliente':  # valor por defecto del campo
+                    cliente = ''
+                proyecto = (registro.get('product_name') or '').strip()
+                if not cliente and not proyecto:
                     continue
                 folio = str(registro['ot_number'])
-                clientes[(registro['tipe_order'] or tipo_defecto, folio)] = cliente
-                # Respaldo por si el tipo de orden de requerido no coincide con el de la orden
-                clientes[(None, folio)] = cliente
+                # Respaldo (None, folio) por si el tipo de orden de requerido no coincide con el de la orden
+                for clave in ((registro['tipe_order'] or tipo_defecto, folio), (None, folio)):
+                    datos = clientes.setdefault(clave, {})
+                    if cliente:
+                        datos['cliente'] = cliente
+                    if proyecto:
+                        datos['proyecto'] = proyecto
         return clientes
 
     @staticmethod
-    def _cliente_de(clientes, req):
+    def _dato_de(clientes, req, campo):
         folio = req.orden_trabajo or ''
-        return clientes.get((req.tipo_orden, folio)) or clientes.get((None, folio)) or ''
+        return (clientes.get((req.tipo_orden, folio), {}).get(campo)
+                or clientes.get((None, folio), {}).get(campo) or '')
+
+    @classmethod
+    def _cliente_de(cls, clientes, req):
+        return cls._dato_de(clientes, req, 'cliente')
 
     @staticmethod
     def _material_a_dict(material):
@@ -120,8 +133,6 @@ class CotizacionesController(http.Controller):
                 'proveedor_id': c.proveedor_id.id,
                 'precio': c.precio,
                 'fecha_entrega': c.fecha_entrega.isoformat() if c.fecha_entrega else None,
-                'forma_pago': c.forma_pago or None,
-                'costo_envio': c.costo_envio,
                 'seleccionado': c.seleccionado,
             } for c in material.sudo().cotizacion_ids] if _puede_cotizar(request.env) else [],
         }
@@ -334,6 +345,7 @@ class CotizacionesController(http.Controller):
             'cantidad': req.cantidad,
             'solicita': req.disenador or '',
             'cliente': self._cliente_de(clientes, req),
+            'proyecto': self._dato_de(clientes, req, 'proyecto'),
             'nesteo': req.nesteo,
             'extra_materials': req.extra_materials,
         } for req in requeridos]
@@ -391,7 +403,7 @@ class CotizacionesController(http.Controller):
     @http.route('/dtm_compras/proveedor/get_lista', type='json', auth='user', methods=['POST'])
     def get_proveedores(self, **kw):
         """Proveedores para el selector del modal."""
-        proveedores = request.env['dtm.compras.proveedor'].search([], order='nombre')
+        proveedores = request.env['dtm.compras.proveedores'].search([], order='nombre')
         return [{'id': p.id, 'nombre': p.nombre or ''} for p in proveedores]
 
     @http.route('/dtm_compras/material/guardar', type='json', auth='user', methods=['POST'])
@@ -429,8 +441,7 @@ class CotizacionesController(http.Controller):
     def guardar_cotizaciones(self, material_id, cotizaciones, **kw):
         """Reemplaza las cotizaciones de proveedores de un material.
 
-        :param cotizaciones: lista de ``{proveedor_id, precio, fecha_entrega, forma_pago,
-            costo_envio, seleccionado}``; los renglones sin proveedor se ignoran. Solo una puede ir
+        :param cotizaciones: lista de ``{proveedor_id, precio, fecha_entrega, seleccionado}``; los renglones sin proveedor se ignoran. Solo una puede ir
             seleccionada, y esa llena proveedor, mostrador, mayoreo y P. unitario del material.
             Sin seleccionada, el material no se toca.
         :return: el material actualizado (mismo formato que get_data).
@@ -449,18 +460,12 @@ class CotizacionesController(http.Controller):
             if not cotizacion.get('proveedor_id'):
                 continue
             precio = float(cotizacion.get('precio') or 0)
-            costo_envio = float(cotizacion.get('costo_envio') or 0)
-            if precio < 0 or costo_envio < 0:
-                raise ValidationError("El precio y el costo de envío no pueden ser negativos.")
-            forma_pago = cotizacion.get('forma_pago') or False
-            if forma_pago not in (False, 'credito', 'contado'):
-                raise ValidationError("Forma de pago no válida.")
+            if precio < 0:
+                raise ValidationError("El precio no puede ser negativo.")
             renglones.append({
                 'proveedor_id': int(cotizacion['proveedor_id']),
                 'precio': precio,
                 'fecha_entrega': cotizacion.get('fecha_entrega') or False,  # 'YYYY-MM-DD'
-                'forma_pago': forma_pago,
-                'costo_envio': costo_envio,
                 'seleccionado': bool(cotizacion.get('seleccionado')),
             })
 
@@ -514,7 +519,7 @@ class CotizacionesController(http.Controller):
         if not cantidades:
             return
 
-        proveedores = {p.id: p.nombre for p in request.env['dtm.compras.proveedor'].sudo().browse(
+        proveedores = {p.id: p.nombre for p in request.env['dtm.compras.proveedores'].sudo().browse(
             [r['proveedor_id'] for r in renglones])}
         datos = {}
         for i in range(3):
@@ -524,8 +529,6 @@ class CotizacionesController(http.Controller):
                 f'proveedor{n}': proveedores.get(r.get('proveedor_id')) or False,
                 f'precio{n}': r.get('precio', 0),
                 f'fecha_entrega{n}': r.get('fecha_entrega') or False,
-                f'forma_pago{n}': r.get('forma_pago') or False,
-                f'costo_envio{n}': r.get('costo_envio', 0),
             })
         elegida = next((r for r in renglones if r['seleccionado']), None)
         precios = [r['precio'] for r in renglones if r['precio'] > 0]

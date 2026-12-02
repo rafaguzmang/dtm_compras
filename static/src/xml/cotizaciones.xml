@@ -46,6 +46,19 @@
                             <option t-foreach="opcionesProveedor" t-as="proveedor" t-key="proveedor.id"
                                     t-att-value="proveedor.id" t-esc="proveedor.nombre"/>
                         </select>
+                        <!-- Selección manual de filas: sin usar → eligiendo (checkboxes) → filtrado -->
+                        <t t-set="seleccion" t-value="state.seleccion"/>
+                        <button t-attf-class="comprascot-ghost {{seleccion.modo ? 'comprascot-ghost--activo' : ''}}"
+                                t-on-click="avanzarSeleccion"
+                                t-att-disabled="seleccion.modo === 'eligiendo' and !filasSeleccionadas">
+                            <t t-if="seleccion.modo === 'eligiendo'">
+                                <i class="fa fa-filter"/> Filtrar selección (<t t-esc="filasSeleccionadas"/>)
+                            </t>
+                            <t t-elif="seleccion.modo === 'filtrado'"><i class="fa fa-pencil-square-o"/> Editar selección</t>
+                            <t t-else=""><i class="fa fa-check-square-o"/> Seleccionar filas</t>
+                        </button>
+                        <button t-if="seleccion.modo === 'eligiendo'" class="comprascot-ghost"
+                                t-on-click="cancelarSeleccion">Cancelar</button>
                         <button class="comprascot-ghost" t-on-click="limpiarFiltros"
                                 t-att-disabled="!filtrosActivos.length">Limpiar filtros</button>
                     </div>
@@ -89,8 +102,10 @@
                             </div>
                         </div>
 
-                        <div class="comprascot-table">
+                        <t t-set="eligiendo" t-value="eligiendoEn(zona)"/>
+                        <div t-attf-class="comprascot-table {{eligiendo ? 'comprascot-table--sel' : ''}}">
                             <div class="comprascot-rhead">
+                                <div t-if="eligiendo"/>
                                 <div>Código</div>
                                 <div>Material</div>
                                 <div>Órdenes</div>
@@ -107,15 +122,17 @@
                             </div>
 
                             <div t-foreach="materiales" t-as="material" t-key="material.id"
-                                 t-att-class="'comprascot-row' + (material.retrazo ? ' comprascot-row--retrazo' : '')"
-                                 t-on-click="() => this.abrirModal(material)">
+                                 t-att-class="'comprascot-row' + (material.retrazo ? ' comprascot-row--retrazo' : '')
+                                     + (eligiendo and state.seleccion.ids[material.id] ? ' comprascot-row--sel' : '')"
+                                 t-on-click="() => this.alClicFila(zona, material)">
+                                <div t-if="eligiendo">
+                                    <input type="checkbox" class="comprascot-check" aria-label="Seleccionar fila"
+                                           t-att-checked="state.seleccion.ids[material.id] or false"
+                                           t-on-click.stop="() => this.alternarFila(material)"/>
+                                </div>
                                 <div class="comprascot-cod" t-esc="material.codigo"/>
                                 <div class="comprascot-mat">
                                     <b t-esc="material.nombre"/>
-                                    <small>
-                                        <t t-if="clientesDe(material)"><t t-esc="clientesDe(material)"/> · </t>
-                                        <t t-esc="solicitantesDe(material) or 'Solicitante por definir'"/>
-                                    </small>
                                     <small t-if="material.observacion" class="comprascot-obs" t-esc="material.observacion"/>
                                 </div>
                                 <div class="comprascot-fols">
@@ -156,7 +173,7 @@
                                 <div>Orden</div>
                                 <div>Tipo</div>
                                 <div class="comprascot-r">Ver.</div>
-                                <div>Solicita</div>
+                                <div>Datos</div>
                                 <div class="comprascot-r">Cant.</div>
                                 <div class="comprascot-r">% total</div>
                                 <div>Nesteo</div>
@@ -177,8 +194,11 @@
                                         <span t-attf-class="comprascot-fol {{claseFolio(orden.tipo)}}" t-esc="orden.tipo"/>
                                     </div>
                                     <div class="comprascot-num" t-esc="orden.revision"/>
-                                    <div class="comprascot-c">
-                                        <t t-esc="orden.solicita or '—'"/>
+                                    <!-- Cliente, proyecto y diseñador que solicita -->
+                                    <div class="comprascot-c comprascot-datos-orden">
+                                        <b t-if="orden.cliente" t-esc="orden.cliente"/>
+                                        <small t-if="orden.proyecto" t-esc="orden.proyecto"/>
+                                        <small class="comprascot-dim" t-esc="orden.solicita or 'Solicitante por definir'"/>
                                         <small t-if="orden.extra_materials" class="comprascot-extra">Material extra</small>
                                     </div>
                                     <div class="comprascot-num" t-esc="orden.cantidad"/>

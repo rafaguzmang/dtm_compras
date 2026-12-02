@@ -162,7 +162,7 @@ class SoloMaterial(models.Model):
     _inherit = ['mail.thread','mail.activity.mixin']
 
 
-    proveedor_id = fields.Many2one("dtm.compras.proveedor", string="Proveedor")
+    proveedor_id = fields.Many2one("dtm.compras.proveedores", string="Proveedor")
     cotizacion_ids = fields.One2many("dtm.compras.material.cotizacion", "material_id", string="Cotizaciones")
     codigo = fields.Integer(string="Codigo", readonly=True)
     nombre = fields.Char(string="Nombre", readonly=True)
@@ -447,11 +447,9 @@ class MaterialCotizacion(models.Model):
     _order = "id"
 
     material_id = fields.Many2one("dtm.compras.material", required=True, ondelete="cascade", index=True)
-    proveedor_id = fields.Many2one("dtm.compras.proveedor", string="Proveedor", required=True)
+    proveedor_id = fields.Many2one("dtm.compras.proveedores", string="Proveedor", required=True)
     precio = fields.Float(string="Precio")
     fecha_entrega = fields.Date(string="Fecha de entrega")
-    forma_pago = fields.Selection([('credito', 'Crédito'), ('contado', 'Contado')], string="Forma de pago")
-    costo_envio = fields.Float(string="Costo de envío")
     seleccionado = fields.Boolean(string="Seleccionado")
 
     _sql_constraints = [

@@ -1,6 +1,6 @@
 {
     'name': 'Compras',
-    'version': '1.0',
+    'version': '1.1',
     'author': 'Rafael Guzmán',
     'description': 'Módulo para el área de compras',
     'depends': ['base', 'mail', 'dtm_procesos','web'],

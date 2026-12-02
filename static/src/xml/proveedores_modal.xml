@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <!-- Clases base de Cotizaciones ("comprascot-") + propias del popup ("comprasprov-",
@@ -21,6 +20,7 @@
                         <div/>
                         <div>Proveedor</div>
                         <div>Precio</div>
+                        <div>Fecha entrega</div>
                     </div>
                     <ul class="comprasprov-lista">
                         <li t-foreach="state.renglones" t-as="renglon" t-key="renglon.clave"
@@ -41,10 +41,13 @@
                             </select>
                             <input type="number" min="0" step="0.01" class="comprascot-input" placeholder="0.00"
                                    aria-label="Precio" t-model="renglon.precio"/>
+                            <input type="date" class="comprascot-input" aria-label="Fecha de entrega"
+                                   t-model="renglon.fechaEntrega"/>
                         </li>
                     </ul>
                     <p class="comprascot-note">
                         La cotización seleccionada llena proveedor, mostrador, mayoreo y precio unitario.
+                        Todas se guardan en la comparación de proveedores por orden y material.
                     </p>
                     <div t-if="state.error" class="comprascot-error" role="alert" t-esc="state.error"/>
                 </div>

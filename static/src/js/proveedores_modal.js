@@ -25,10 +25,12 @@ export class ProveedoresModal extends Component {
                 proveedorId: c ? String(c.proveedor_id) : "",
                 precio: c && c.precio ? String(c.precio) : "",
                 fechaEntrega: (c && c.fecha_entrega) || "",
-                formaPago: (c && c.forma_pago) || "",
-                costoEnvio: c && c.costo_envio ? String(c.costo_envio) : "",
                 seleccionado: Boolean(c && c.seleccionado),
             });
+        }
+        // Por default va seleccionado el proveedor de más arriba (si no hay uno guardado)
+        if (!renglones.some((r) => r.seleccionado)) {
+            renglones[0].seleccionado = true;
         }
         this.state = useState({ renglones, guardando: false, error: null });
         this.minimo = NUM_COTIZACIONES;
@@ -62,8 +64,8 @@ export class ProveedoresModal extends Component {
 
     async guardar() {
         const invalido = (valor) => valor !== "" && (Number.isNaN(Number(valor)) || Number(valor) < 0);
-        if (this.state.renglones.some((r) => invalido(r.precio) || invalido(r.costoEnvio))) {
-            this.state.error = "Escribe precios y costos de envío válidos.";
+        if (this.state.renglones.some((r) => invalido(r.precio))) {
+            this.state.error = "Escribe precios válidos.";
             return;
         }
         this.state.guardando = true;
@@ -77,8 +79,6 @@ export class ProveedoresModal extends Component {
                         proveedor_id: Number(r.proveedorId),
                         precio: r.precio === "" ? 0 : Number(r.precio),
                         fecha_entrega: r.fechaEntrega || false,
-                        forma_pago: r.formaPago || false,
-                        costo_envio: r.costoEnvio === "" ? 0 : Number(r.costoEnvio),
                         seleccionado: this.elegido(r),
                     })),
             });
