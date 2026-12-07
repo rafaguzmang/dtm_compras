@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <record id="dtm_compras_cotizaciones_action" model="ir.actions.client">
-        <field name="name">Cotizaciones Nuevo</field>
+        <field name="name">Cotizaciones</field>
         <field name="tag">dtm_compras.cotizaciones_nuevo</field>
     </record>
     <!-- <menuitem id="dtm_compras_cotizaciones_menu" action="dtm_compras_cotizaciones_action"/> -->

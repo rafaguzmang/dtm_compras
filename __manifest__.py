@@ -15,6 +15,7 @@
         'views/dtm_compras_material_view.xml',
         'views/dtm_compra_confirm_wizard.xml',
         'views/cotizaciones_view_owl.xml',
+        'views/dtm_compras_comparacion_views.xml',
         # Angular assets
         # 'views/angular_assets.xml',
         # Menú

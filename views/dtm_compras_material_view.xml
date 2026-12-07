@@ -55,7 +55,7 @@
         </record>
 
         <record id="dtm_compras_material_act_window" model="ir.actions.act_window">
-            <field name="name">Cotizaciones</field>
+            <field name="name">Cotizaciones old</field>
             <field name="res_model">dtm.compras.material</field>
             <field name="view_mode">tree</field>
         </record>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Catálogo de proveedores (dtm.compras.proveedores): alta y modificación -->
+        <record id="dtm_compras_proveedores_accion" model="ir.actions.act_window">
+            <field name="name">Proveedores</field>
+            <field name="res_model">dtm.compras.proveedores</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+        <!-- <menuitem id="dtm_compras_proveedores_menu" action="dtm_compras_proveedores_accion"/> -->
+
+
+        <record id="dtm_compras_proveedores_search" model="ir.ui.view">
+            <field name="name">dtm_compras_proveedores_search</field>
+            <field name="model">dtm.compras.proveedores</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="nombre"/>
+                    <field name="razon_social"/>
+                    <field name="correo"/>
+                </search>
+            </field>
+        </record>
+
+        <record id="dtm_compras_proveedores_tree" model="ir.ui.view">
+            <field name="name">dtm_compras_proveedores_tree</field>
+            <field name="model">dtm.compras.proveedores</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="nombre"/>
+                    <field name="razon_social"/>
+                    <field name="telefono"/>
+                    <field name="correo"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="dtm_compras_proveedores_form" model="ir.ui.view">
+            <field name="name">dtm_compras_proveedores_form</field>
+            <field name="model">dtm.compras.proveedores</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="nombre"/>
+                                <field name="razon_social"/>
+                            </group>
+                            <group>
+                                <field name="telefono" widget="phone"/>
+                                <field name="correo" widget="email"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>
