@@ -1,0 +1,162 @@
+/* =====================================================================
+   Vista OWL de Indicadores (dtm_compras)
+   Todas las clases llevan el prefijo "comprasind-" y cuelgan de
+   ".comprasind" para que no choquen con estilos de Odoo ni de otros
+   módulos. No usar selectores globales (body, h1, input, :root, *).
+   ===================================================================== */
+
+/* ---------- Raíz y variables (scoped, no :root) ---------- */
+.comprasind {
+    --comprasind-paper: #f5f3ee;
+    --comprasind-card: #fffdf9;
+    --comprasind-ink: #1c1a17;
+    --comprasind-mute: #77716a;
+    --comprasind-line: #e4dfd6;
+
+    height: 100%;
+    overflow: auto;
+    background: var(--comprasind-paper);
+    color: var(--comprasind-ink);
+    font: 14px/1.45 Inter, system-ui, "Segoe UI", Arial, sans-serif;
+}
+.comprasind,
+.comprasind *,
+.comprasind *::before,
+.comprasind *::after {
+    box-sizing: border-box;
+}
+
+.comprasind-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+    display: grid;
+    gap: 18px;
+}
+
+/* ---------- Encabezado ---------- */
+.comprasind-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.comprasind-eyebrow {
+    margin: 0 0 4px;
+    color: var(--comprasind-mute);
+    font-size: 12px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.comprasind-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--comprasind-ink);
+}
+
+/* ---------- Botones de indicadores ---------- */
+.comprasind-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+.comprasind-card {
+    --comprasind-acento: var(--comprasind-ink);
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    text-align: left;
+    padding: 20px;
+    border: 1px solid var(--comprasind-line);
+    border-top: 4px solid var(--comprasind-acento);
+    border-radius: 16px;
+    background: var(--comprasind-card);
+    color: var(--comprasind-ink);
+    font: inherit;
+    cursor: pointer;
+    transition: box-shadow .15s, transform .15s;
+}
+.comprasind-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+    transform: translateY(-2px);
+}
+.comprasind-card:focus-visible {
+    outline: 2px solid var(--comprasind-acento);
+    outline-offset: 2px;
+}
+.comprasind-card--ahorro { --comprasind-acento: #0f766e; }
+.comprasind-card--entregas { --comprasind-acento: #b45309; }
+.comprasind-card--evaluacion { --comprasind-acento: #6d28d9; }
+.comprasind-card-icon {
+    font-size: 22px;
+    color: var(--comprasind-acento);
+    margin-bottom: 4px;
+}
+.comprasind-card-title {
+    font-size: 16px;
+    font-weight: 650;
+}
+.comprasind-card-meta {
+    color: var(--comprasind-mute);
+    font-size: 13px;
+}
+
+/* ---------- Modal (base compartida por los tres indicadores) ---------- */
+.comprasind-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 26, 23, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1050;
+}
+.comprasind-modal {
+    background: var(--comprasind-card);
+    border-radius: 18px;
+    width: min(1000px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+.comprasind-mhead {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--comprasind-line);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: start;
+}
+.comprasind-mtitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+.comprasind-meta {
+    color: var(--comprasind-mute);
+    font-size: 13px;
+    margin-top: 2px;
+}
+.comprasind-xbtn {
+    background: none;
+    border: 0;
+    color: var(--comprasind-mute);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
+}
+.comprasind-mbody {
+    padding: 16px 22px;
+    overflow: auto;
+}
+.comprasind-vacio {
+    margin: 24px 0;
+    text-align: center;
+    color: var(--comprasind-mute);
+}

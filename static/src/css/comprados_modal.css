@@ -1,0 +1,101 @@
+/* =====================================================================
+   Modal de consulta de lo comprado (dtm_compras)
+   Se renderiza dentro de ".comprasrea" y reutiliza sus variables y clases
+   base (overlay, modal, pills). Aquí solo va lo propio, con el prefijo
+   "comprasrcm-". No usar selectores globales.
+   ===================================================================== */
+
+.comprasrcm-modal {
+    width: min(1320px, 100%);
+}
+.comprasrcm-body {
+    padding: 16px 22px 22px;
+    display: grid;
+    gap: 12px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ---------- Barra de búsqueda ---------- */
+.comprasrcm-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.comprasrcm-barra .comprasrea-search {
+    width: 380px;
+}
+.comprasrcm-estados {
+    display: flex;
+    gap: 6px;
+}
+.comprasrcm-estado {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--comprasrea-line);
+    background: var(--comprasrea-card);
+    color: var(--comprasrea-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+}
+.comprasrcm-estado:hover {
+    background: #faf7f1;
+}
+.comprasrcm-estado.comprasrcm-estado--activo {
+    background: var(--comprasrea-ink);
+    border-color: var(--comprasrea-ink);
+    color: var(--comprasrea-card);
+}
+.comprasrcm-conteo {
+    margin-left: auto;
+}
+
+/* ---------- Tabla ---------- */
+.comprasrcm-scroll {
+    overflow: auto;
+    max-height: calc(90vh - 190px);
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 12px;
+}
+.comprasrcm-table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.comprasrcm-table th {
+    position: sticky;
+    top: 0;
+    padding: 10px 12px;
+    background: #faf8f4;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--comprasrea-line);
+}
+.comprasrcm-table td {
+    padding: 9px 12px;
+    border-top: 1px solid #f0ece5;
+    vertical-align: top;
+}
+.comprasrcm-table .comprasrcm-r {
+    text-align: right;
+}
+.comprasrcm-nw {
+    white-space: nowrap;
+}
+.comprasrcm-material {
+    min-width: 240px;
+    overflow-wrap: anywhere;
+}
+.comprasrcm-sub {
+    display: block;
+    font-size: 12px;
+}

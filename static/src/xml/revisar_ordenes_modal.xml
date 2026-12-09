@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Se renderiza dentro de ".comprasrea": usa sus clases base ("comprasrea-", ver
+         static/src/css/compras.css) + propias ("comprasrev-", ver static/src/css/revisar_ordenes_modal.css) -->
+    <t t-name="dtm_compras.revisar_ordenes_modal" owl="1">
+        <div class="comprasrea-overlay comprasrev-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprasrea-modal comprasrev-modal" role="dialog" aria-modal="true" aria-labelledby="comprasrev-titulo">
+                <div class="comprasrea-mhead">
+                    <div>
+                        <h3 id="comprasrev-titulo" class="comprasrea-mtitle">Órdenes de compra</h3>
+                        <div class="comprasrea-meta">Historial, las más recientes primero · solo se actualizan las creadas hoy</div>
+                    </div>
+                    <div class="comprasrev-head-acciones">
+                        <button class="comprasrea-btn comprasrea-btn--sm" t-on-click="() => props.onClose()">
+                            <i class="fa fa-arrow-left"/> Nueva orden
+                        </button>
+                        <button class="comprasrea-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                    </div>
+                </div>
+
+                <div class="comprasrev-body">
+                    <div class="comprasrev-barra">
+                        <input type="search" class="comprasrea-input comprasrea-search"
+                               placeholder="Folio, proveedor, RFC o material"
+                               aria-label="Buscar órdenes de compra"
+                               t-att-value="state.busqueda" t-on-input="alEscribir"/>
+                        <div class="comprasrev-estados" role="group" aria-label="Filtrar por estado">
+                            <button t-foreach="estados" t-as="e" t-key="e.clave" type="button"
+                                    t-attf-class="comprasrev-estado {{e.clave === state.estado ? 'comprasrev-estado--activo' : ''}}"
+                                    t-att-aria-pressed="e.clave === state.estado ? 'true' : 'false'"
+                                    t-on-click="() => this.elegirEstado(e.clave)"
+                                    t-esc="e.etiqueta"/>
+                        </div>
+                        <span class="comprasrea-unit comprasrev-conteo">
+                            <t t-if="!state.cargando and !state.error">
+                                <t t-esc="state.ordenes.length"/> de <t t-esc="state.total"/> orden(es)
+                            </t>
+                        </span>
+                    </div>
+
+                    <div t-if="state.error" class="comprasrea-error" role="alert" t-esc="state.error"/>
+                    <div t-else="" class="comprasrev-scroll">
+                        <table class="comprasrev-table">
+                            <thead>
+                                <tr>
+                                    <th class="comprasrev-col-flecha"/>
+                                    <th>Folio</th>
+                                    <th>Creada</th>
+                                    <th>Proveedor</th>
+                                    <th class="comprasrev-r">Renglones</th>
+                                    <th class="comprasrev-r">Total</th>
+                                    <th>Estado</th>
+                                    <th class="comprasrev-col-accion"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="state.cargando">
+                                    <td colspan="8" class="comprasrea-empty"><i class="fa fa-spinner fa-spin"/> Cargando…</td>
+                                </tr>
+                                <tr t-elif="!state.ordenes.length">
+                                    <td colspan="8" class="comprasrea-empty">Sin órdenes de compra con estos filtros</td>
+                                </tr>
+                                <t t-else="">
+                                    <t t-foreach="state.ordenes" t-as="o" t-key="o.folio">
+                                        <t t-set="abierta" t-value="state.abiertas[o.folio]"/>
+                                        <tr t-attf-class="comprasrev-orden {{abierta ? 'comprasrev-orden--abierta' : ''}}"
+                                            t-on-click="() => this.alternar(o)">
+                                            <td class="comprasrev-col-flecha">
+                                                <i t-attf-class="fa {{abierta ? 'fa-chevron-down' : 'fa-chevron-right'}}"/>
+                                            </td>
+                                            <td class="comprasrea-cod comprasrev-nw">
+                                                <t t-esc="o.folio"/>
+                                                <span t-if="o.editable" class="comprasrea-pill comprasrea-pill--ok comprasrev-hoy">Hoy</span>
+                                            </td>
+                                            <td class="comprasrev-nw">
+                                                <t t-esc="formatoFecha(o.creada)"/> <span class="comprasrea-dim" t-esc="formatoHora(o.creada)"/>
+                                                <small t-if="o.creador" class="comprasrea-dim comprasrev-sub" t-esc="o.creador"/>
+                                            </td>
+                                            <td class="comprasrev-proveedor">
+                                                <t t-esc="o.proveedor or '—'"/>
+                                                <small class="comprasrea-dim comprasrev-sub">
+                                                    <t t-if="o.razon_social and o.razon_social !== o.proveedor"><t t-esc="o.razon_social"/> · </t><t t-esc="o.rfc or 'Sin RFC'"/>
+                                                </small>
+                                            </td>
+                                            <td class="comprasrev-r comprasrea-num" t-esc="o.materiales.length"/>
+                                            <td class="comprasrev-r comprasrea-num" t-esc="formatoMoneda(o.total)"/>
+                                            <td>
+                                                <span t-attf-class="comprasrea-pill {{clasePill(o.estado)}}" t-esc="o.estado_nombre or '—'"/>
+                                            </td>
+                                            <td class="comprasrev-col-accion comprasrev-nw">
+                                                <button class="comprasrea-btn comprasrea-btn--sm comprasrev-imprimir"
+                                                        title="Imprimir orden de compra" aria-label="Imprimir orden de compra"
+                                                        t-on-click.stop="() => this.imprimir(o)">
+                                                    <i class="fa fa-print"/>
+                                                </button>
+                                                <button t-if="o.editable" class="comprasrea-btn comprasrea-btn--sm comprasrea-btn-p"
+                                                        t-on-click.stop="() => props.onActualizar(o.folio)">
+                                                    <i class="fa fa-pencil"/> Actualizar
+                                                </button>
+                                                <i t-else="" class="fa fa-lock comprasrev-candado"
+                                                   t-att-title="o.motivo" t-att-aria-label="o.motivo"/>
+                                            </td>
+                                        </tr>
+                                        <!-- Material de la orden -->
+                                        <tr t-if="abierta" class="comprasrev-detalle">
+                                            <td/>
+                                            <td colspan="7">
+                                                <table class="comprasrev-material">
+                                                    <thead>
+                                                        <tr>
+                                                            <th class="comprasrev-r">Cantidad</th>
+                                                            <th>Unidad</th>
+                                                            <th>Descripción</th>
+                                                            <th class="comprasrev-r">Valor unit.</th>
+                                                            <th class="comprasrev-r">Importe</th>
+                                                            <th>Estado</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr t-if="!o.materiales.length">
+                                                            <td colspan="6" class="comprasrea-dim">Sin material</td>
+                                                        </tr>
+                                                        <tr t-foreach="o.materiales" t-as="m" t-key="m.id">
+                                                            <td class="comprasrev-r comprasrea-num">
+                                                                <t t-esc="m.cantidad"/>
+                                                                <small t-if="m.estado === 'parcial'" class="comprasrea-dim comprasrev-sub">
+                                                                    Entregado <t t-esc="m.entregado"/>
+                                                                </small>
+                                                            </td>
+                                                            <td t-esc="m.unidad"/>
+                                                            <td t-esc="m.descripcion"/>
+                                                            <td class="comprasrev-r comprasrea-num" t-esc="formatoMoneda(m.valor_unitario)"/>
+                                                            <td class="comprasrev-r comprasrea-num" t-esc="formatoMoneda(m.importe)"/>
+                                                            <td>
+                                                                <span t-attf-class="comprasrea-pill {{clasePill(m.estado)}}" t-esc="m.estado_nombre"/>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                                <div class="comprasrev-pie">
+                                                    <span>Subtotal <b class="comprasrea-num" t-esc="formatoMoneda(o.subtotal)"/></span>
+                                                    <span>IVA <b class="comprasrea-num" t-esc="formatoMoneda(o.iva)"/></span>
+                                                    <span>Total <b class="comprasrea-num" t-esc="formatoMoneda(o.total)"/></span>
+                                                    <span t-if="!o.editable" class="comprasrea-dim comprasrev-motivo">
+                                                        <i class="fa fa-lock"/> <t t-esc="o.motivo"/>
+                                                    </span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </t>
+                            </tbody>
+                        </table>
+                        <div t-if="hayMas and !state.cargando" class="comprasrev-mas">
+                            <button class="comprasrea-btn comprasrea-btn--sm" t-att-disabled="state.cargandoMas"
+                                    t-on-click="() => this.cargar(true)">
+                                <t t-if="state.cargandoMas"><i class="fa fa-spinner fa-spin"/> Cargando…</t>
+                                <t t-else="">Ver más órdenes</t>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

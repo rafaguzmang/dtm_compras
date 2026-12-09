@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Todas las clases usan el prefijo "comprasind-" (ver static/src/css/indicadores.css) -->
+    <t t-name="dtm_compras.indicadores" owl="1">
+        <div class="comprasind">
+            <div class="comprasind-wrap">
+                <header class="comprasind-top">
+                    <div>
+                        <p class="comprasind-eyebrow">Diseño y Transformaciones Metálicas</p>
+                        <h1 class="comprasind-title">Indicadores</h1>
+                    </div>
+                </header>
+
+                <div class="comprasind-cards">
+                    <button t-foreach="indicadores" t-as="ind" t-key="ind.clave"
+                            t-attf-class="comprasind-card comprasind-card--{{ind.clave}}"
+                            t-on-click="() => this.abrir(ind.clave)">
+                        <i t-attf-class="fa {{ind.icono}} comprasind-card-icon" aria-hidden="true"/>
+                        <span class="comprasind-card-title" t-esc="ind.titulo"/>
+                        <span class="comprasind-card-meta" t-esc="ind.meta"/>
+                    </button>
+                </div>
+            </div>
+
+            <AhorroModal t-if="state.modal === 'ahorro'" onClose="() => this.cerrar()"/>
+            <EntregasModal t-if="state.modal === 'entregas'" onClose="() => this.cerrar()"/>
+            <EvaluacionModal t-if="state.modal === 'evaluacion'" onClose="() => this.cerrar()"/>
+        </div>
+    </t>
+</templates>

@@ -109,7 +109,13 @@ class Realizado(models.Model):
 
     def get_view(self, view_id=None, view_type='form', **options):
         res = super(Realizado, self).get_view(view_id, view_type, **options)
+        self._sincronizar_realizado()
+        return res
 
+    def _sincronizar_realizado(self):
+        """Lo que antes hacía get_view de la vista tree: lo comprado a DTM se entrega interno,
+        lo no recibido se manda a dtm.control.entradas y se borran las OT/NPI que ya no están en
+        dtm.odt. Lo usan la vista tree y la vista OWL de Compras."""
         get_self_interno = self.env['dtm.compras.realizado'].search([('proveedor','=','DTM')])
         for record in get_self_interno:
             record.write({'entrega':'interno'})
@@ -129,13 +135,12 @@ class Realizado(models.Model):
         
 
         get_self = self.env['dtm.compras.realizado'].search([('tipo_orden','in',['OT','NPI'])]).mapped('orden_trabajo')
-        get_ordenes = list(set([int(ot) for ot in get_self]))
+        get_ordenes = list(set([int(ot) for ot in get_self if (ot or '').isdigit()]))
         for orden in get_ordenes:
             get_diseno = self.env['dtm.odt'].search([('ot_number','=',orden)],limit=1)
-            if not get_diseno:                
+            if not get_diseno:
                 get_self = self.env['dtm.compras.realizado'].search([('orden_trabajo','=',str(orden))])
                 get_self.unlink()
-        return res
 
     @api.onchange('listo_btn')
     def _onchange_listo_btn(self):

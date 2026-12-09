@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Formato impreso de la orden de compra (dtm.compras.ordenes). Copia del formato
+         Orden_de_Compra_9218906.pdf sin serie, domicilio del cliente, descuentos ni impuesto local.
+         Los datos de DTM salen de la empresa del usuario (Ajustes > Empresas); el logo, del
+         módulo (static/src/img/dtm.png). wkhtmltopdf: tablas y estilos en línea, sin flex. -->
+
+    <record id="paperformat_orden_compra" model="report.paperformat">
+        <field name="name">Orden de compra (carta)</field>
+        <field name="format">Letter</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">16</field>
+        <field name="margin_left">10</field>
+        <field name="margin_right">10</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">96</field>
+    </record>
+
+    <record id="action_report_orden_compra" model="ir.actions.report">
+        <field name="name">Orden de compra</field>
+        <field name="model">dtm.compras.ordenes</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dtm_compras.orden_compra_template</field>
+        <field name="report_file">dtm_compras.orden_compra_template</field>
+        <field name="print_report_name">'Orden_de_Compra_%s' % object.folio</field>
+        <field name="paperformat_id" ref="paperformat_orden_compra"/>
+        <field name="binding_model_id" ref="model_dtm_compras_ordenes"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="orden_compra_template">
+        <t t-call="web.html_container">
+            <t t-set="empresa" t-value="res_company.partner_id"/>
+            <t t-foreach="docs" t-as="o">
+                <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id"
+                     style="font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000;">
+
+                    <!-- Logo + título, folio y fecha -->
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr>
+                            <td style="width: 52%; vertical-align: top;">
+                                <img t-att-src="o._logo_impresion()" alt="DTM" style="height: 105px; margin: -18px 0 -14px -22px;"/>
+                            </td>
+                            <td style="width: 48%; vertical-align: top;">
+                                <div style="background: #c8c8c8; text-align: center; font-weight: bold; font-size: 14px; padding: 2px 0;">
+                                    Orden de Compra
+                                </div>
+                                <table style="width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 13px;">
+                                    <tr>
+                                        <td style="width: 40%; text-align: right; padding: 1px 8px;">Folio:</td>
+                                        <td style="text-align: right; padding: 1px 24px 1px 0; font-size: 17px; font-style: italic;"
+                                            t-esc="o.folio"/>
+                                    </tr>
+                                    <tr>
+                                        <td style="text-align: right; padding: 1px 8px;">Fecha:</td>
+                                        <td style="text-align: right; padding: 1px 24px 1px 0;" t-esc="o._fecha_impresion()"/>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Datos de DTM -->
+                    <table style="width: 100%; border-collapse: collapse; background: #dcdcdc; margin-top: 10px;">
+                        <tr>
+                            <td style="width: 54%; vertical-align: top; padding: 6px 6px;">
+                                <div style="font-size: 17px; font-weight: bold; text-transform: uppercase;" t-esc="res_company.name"/>
+                                <!-- El RFC de DTM está capturado en "ID de la empresa" (company_registry); vat si algún día se llena -->
+                                <div t-esc="res_company.vat or res_company.company_registry"/>
+                                <div t-if="res_company.phone">Teléfono: <t t-esc="res_company.phone"/></div>
+                            </td>
+                            <td style="width: 23%; vertical-align: top; padding: 6px 4px; font-size: 11px;">
+                                <div t-esc="empresa.street"/>
+                                <div t-esc="empresa.city"/>
+                                <div t-esc="empresa.state_id.name"/>
+                            </td>
+                            <td style="width: 23%; vertical-align: top; padding: 6px 4px; font-size: 11px;">
+                                <div t-esc="empresa.street2"/>
+                                <div t-esc="empresa.zip"/>
+                                <div t-esc="empresa.country_id.name"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Cliente (el proveedor de la orden) -->
+                    <table style="border-collapse: collapse; margin: 14px 0 0 24px; font-size: 13px;">
+                        <tr>
+                            <td style="padding: 1px 14px 1px 0;">Cliente:</td>
+                            <td t-esc="o.cliente or o.proveedor_id.nombre"/>
+                        </tr>
+                        <tr>
+                            <td style="padding: 1px 14px 1px 0;">RFC:</td>
+                            <td t-esc="o.rfc"/>
+                        </tr>
+                    </table>
+
+                    <!-- Material -->
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px;">
+                        <thead>
+                            <tr style="font-weight: bold;">
+                                <td style="border: 1px solid #000; padding: 1px 3px; width: 11%;">Cantidad</td>
+                                <td style="border: 1px solid #000; padding: 1px 3px; width: 9%;">Unidad</td>
+                                <td style="border: 1px solid #000; padding: 1px 3px;">Descripción</td>
+                                <td style="border: 1px solid #000; padding: 1px 3px; width: 12%;">Valor unit.</td>
+                                <td style="border: 1px solid #000; padding: 1px 3px; width: 21%; text-align: right;">Importe</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="o.material_ids" t-as="m" style="page-break-inside: avoid;">
+                                <td style="border: 1px solid #000; padding: 1px 3px;" t-esc="o._cantidad(m.cantidad)"/>
+                                <td style="border: 1px solid #000; padding: 1px 3px; text-transform: uppercase;" t-esc="m.unidad"/>
+                                <td style="border: 1px solid #000; padding: 1px 3px; text-transform: uppercase;" t-esc="m.descripcion"/>
+                                <td style="border: 1px solid #000; padding: 1px 3px; text-align: right;" t-esc="o._numero(m.valor_unitario)"/>
+                                <td style="border: 1px solid #000; padding: 1px 3px; text-align: right;" t-esc="o._numero(m.importe)"/>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Importe con letra y totales -->
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 22px; page-break-inside: avoid;">
+                        <tr>
+                            <td style="width: 60%; vertical-align: top; padding-right: 20px;">
+                                <div style="background: #dcdcdc; text-align: center; font-size: 13px; padding: 1px 0;">Importe con letra</div>
+                                <div style="text-align: center; font-size: 13px; margin-top: 6px;" t-esc="o._importe_letra()"/>
+                            </td>
+                            <td style="width: 40%; vertical-align: top;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                                    <tr>
+                                        <td style="text-align: right; padding: 2px 10px;">Subtotal</td>
+                                        <td style="text-align: right; padding: 2px 4px; width: 45%;" t-esc="o._numero(o.subtotal)"/>
+                                    </tr>
+                                    <tr>
+                                        <td style="text-align: right; padding: 2px 10px;">I.V.A.</td>
+                                        <td style="text-align: right; padding: 2px 4px;" t-esc="o._numero(o.iva)"/>
+                                    </tr>
+                                    <tr>
+                                        <td style="text-align: right; padding: 6px 10px 2px;">Total</td>
+                                        <td style="text-align: right; padding: 6px 4px 2px; font-weight: bold; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                                            $<t t-esc="o._numero(o.total)"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Firma -->
+                    <div style="width: 30%; margin: 110px auto 0; border-top: 4px solid #000; text-align: center; padding-top: 4px; font-size: 13px; page-break-inside: avoid;">
+                        Firma de conformidad
+                    </div>
+                </div>
+            </t>
+            <!-- Número de hoja en cada página -->
+            <div class="footer" style="font-family: Arial, Helvetica, sans-serif; font-size: 10px; text-align: right; padding-right: 60px;">
+                Hoja <span class="page"/>
+            </div>
+        </t>
+    </template>
+</odoo>

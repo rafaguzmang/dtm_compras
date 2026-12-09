@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Órdenes de compra (dtm.compras.ordenes). Se crean desde la vista OWL de Compras
+             (modal "Llenar orden de compra"); aquí son de solo lectura y solo se marca la
+             entrega o la cancelación, por material o de toda la orden. -->
+        <record id="dtm_compras_ordenes_accion" model="ir.actions.act_window">
+            <field name="name">Órdenes de compra</field>
+            <field name="res_model">dtm.compras.ordenes</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <record id="dtm_compras_ordenes_search" model="ir.ui.view">
+            <field name="name">dtm_compras_ordenes_search</field>
+            <field name="model">dtm.compras.ordenes</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="folio"/>
+                    <field name="cliente"/>
+                    <field name="rfc"/>
+                    <field name="material_ids" string="Material" filter_domain="[('material_ids.descripcion', 'ilike', self)]"/>
+                    <separator/>
+                    <filter string="Pendientes" name="pendientes" domain="[('estado', '=', 'pendiente')]"/>
+                    <filter string="Entrega parcial" name="parciales" domain="[('estado', '=', 'parcial')]"/>
+                    <filter string="Entregadas" name="entregadas" domain="[('estado', '=', 'entregada')]"/>
+                    <filter string="Canceladas" name="canceladas" domain="[('estado', '=', 'cancelada')]"/>
+                    <separator/>
+                    <filter string="Este mes" name="este_mes"
+                            domain="[('fecha', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                    <group expand="0" string="Agrupar por">
+                        <filter string="Estado" name="agrupar_estado" context="{'group_by': 'estado'}"/>
+                        <filter string="Cliente" name="agrupar_cliente" context="{'group_by': 'cliente'}"/>
+                        <filter string="Mes" name="agrupar_mes" context="{'group_by': 'fecha:month'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="dtm_compras_ordenes_tree" model="ir.ui.view">
+            <field name="name">dtm_compras_ordenes_tree</field>
+            <field name="model">dtm.compras.ordenes</field>
+            <field name="arch" type="xml">
+                <tree create="0" delete="0"
+                      decoration-muted="estado == 'cancelada'"
+                      decoration-success="estado == 'entregada'"
+                      decoration-warning="estado == 'parcial'">
+                    <field name="folio"/>
+                    <field name="cliente"/>
+                    <field name="fecha"/>
+                    <field name="total" sum="Total"/>
+                    <field name="estado" widget="badge"
+                           decoration-muted="estado == 'cancelada'"
+                           decoration-success="estado == 'entregada'"
+                           decoration-warning="estado == 'parcial'"
+                           decoration-info="estado == 'pendiente'"/>
+                </tree>
+            </field>
+        </record>
+
+        <!-- Ventana para capturar una entrega parcial (dtm.compras.orden.parcial.wizard) -->
+        <record id="dtm_compras_orden_parcial_wizard_form" model="ir.ui.view">
+            <field name="name">dtm_compras_orden_parcial_wizard_form</field>
+            <field name="model">dtm.compras.orden.parcial.wizard</field>
+            <field name="arch" type="xml">
+                <form>
+                    <group>
+                        <field name="material_id" invisible="1"/>
+                        <field name="descripcion"/>
+                        <field name="cantidad"/>
+                        <field name="unidad"/>
+                        <field name="cantidad_entregada"/>
+                        <field name="fecha_entrega"/>
+                    </group>
+                    <footer>
+                        <button name="action_confirmar" type="object" string="Guardar" class="btn-primary"/>
+                        <button string="Cancelar" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="dtm_compras_ordenes_form" model="ir.ui.view">
+            <field name="name">dtm_compras_ordenes_form</field>
+            <field name="model">dtm.compras.ordenes</field>
+            <field name="arch" type="xml">
+                <form create="0" edit="0" delete="0">
+                    <header>
+                        <button name="action_entregar_todo" type="object" string="Entregada completa" class="btn-primary"
+                                attrs="{'invisible': [('estado', 'in', ('entregada', 'cancelada'))]}"
+                                confirm="¿Marcar todo el material de la orden como entregado?"/>
+                        <button name="action_cancelar" type="object" string="Cancelar orden"
+                                attrs="{'invisible': [('estado', 'in', ('entregada', 'cancelada'))]}"
+                                confirm="¿Cancelar la orden de compra? El material pendiente o parcial quedará cancelado."/>
+                        <button name="action_reabrir" type="object" string="Reabrir orden"
+                                attrs="{'invisible': [('estado', '!=', 'cancelada')]}"
+                                confirm="¿Reabrir la orden? Su material cancelado volverá a pendiente."/>
+                        <field name="estado" widget="statusbar" statusbar_visible="pendiente,parcial,entregada"/>
+                    </header>
+                    <sheet>
+                        <widget name="web_ribbon" title="Cancelada" bg_color="bg-danger"
+                                attrs="{'invisible': [('estado', '!=', 'cancelada')]}"/>
+                        <div class="oe_title">
+                            <h1>
+                                Orden de compra <field name="folio" class="oe_inline"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="proveedor_id"/>
+                                <field name="cliente"/>
+                                <field name="rfc"/>
+                            </group>
+                            <group>
+                                <field name="fecha"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Material" name="material">
+                                <field name="cancelada" invisible="1"/>
+                                <field name="material_ids">
+                                    <tree create="0" delete="0"
+                                          decoration-muted="estado == 'cancelado'"
+                                          decoration-success="estado == 'entregado'"
+                                          decoration-warning="estado == 'parcial'">
+                                        <field name="cantidad"/>
+                                        <field name="unidad"/>
+                                        <field name="descripcion"/>
+                                        <field name="valor_unitario"/>
+                                        <field name="importe" sum="Subtotal"/>
+                                        <field name="cantidad_entregada"/>
+                                        <field name="fecha_entrega"/>
+                                        <field name="estado" widget="badge"
+                                               decoration-muted="estado == 'cancelado'"
+                                               decoration-success="estado == 'entregado'"
+                                               decoration-warning="estado == 'parcial'"
+                                               decoration-info="estado == 'pendiente'"/>
+                                        <button name="action_entregado" type="object" string="Entregado" icon="fa-check"
+                                                attrs="{'invisible': ['|', ('estado', 'in', ('entregado', 'cancelado')), ('parent.cancelada', '=', True)]}"/>
+                                        <button name="action_parcial" type="object" string="Parcial" icon="fa-adjust"
+                                                attrs="{'invisible': ['|', ('estado', 'in', ('entregado', 'cancelado')), ('parent.cancelada', '=', True)]}"/>
+                                        <button name="action_cancelar" type="object" string="Cancelar" icon="fa-ban"
+                                                attrs="{'invisible': ['|', ('estado', 'in', ('entregado', 'cancelado')), ('parent.cancelada', '=', True)]}"
+                                                confirm="¿Cancelar este material?"/>
+                                        <button name="action_pendiente" type="object" string="Regresar a pendiente" icon="fa-undo"
+                                                attrs="{'invisible': ['|', ('estado', '=', 'pendiente'), ('parent.cancelada', '=', True)]}"/>
+                                    </tree>
+                                </field>
+                                <group class="oe_subtotal_footer oe_right">
+                                    <field name="subtotal"/>
+                                    <field name="iva"/>
+                                    <field name="total" class="oe_subtotal_footer_separator"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

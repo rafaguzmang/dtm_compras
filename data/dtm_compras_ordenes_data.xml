@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Consecutivo del folio de las órdenes de compra (dtm.compras.ordenes) -->
+    <data noupdate="1">
+        <record id="seq_dtm_compras_ordenes" model="ir.sequence">
+            <field name="name">Folio de órdenes de compra</field>
+            <field name="code">dtm.compras.ordenes</field>
+            <!-- Sin empresa: la comparten todas (con empresa, next_by_code no la encuentra desde otra) -->
+            <field name="company_id" eval="False"/>
+            <field name="prefix"></field>
+            <field name="padding">0</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+        </record>
+    </data>
+</odoo>

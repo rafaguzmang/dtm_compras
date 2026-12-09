@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Se renderiza dentro de ".comprasrea": usa sus clases base ("comprasrea-", ver
+         static/src/css/compras.css) + propias ("comprasrcm-", ver static/src/css/comprados_modal.css) -->
+    <t t-name="dtm_compras.comprados_modal" owl="1">
+        <div class="comprasrea-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprasrea-modal comprasrcm-modal" role="dialog" aria-modal="true" aria-labelledby="comprasrcm-titulo">
+                <div class="comprasrea-mhead">
+                    <div>
+                        <h3 id="comprasrcm-titulo" class="comprasrea-mtitle" t-esc="props.titulo"/>
+                        <div class="comprasrea-meta">Solo consulta · los más recientes primero</div>
+                    </div>
+                    <button class="comprasrea-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasrcm-body">
+                    <div class="comprasrcm-barra">
+                        <input type="search" class="comprasrea-input comprasrea-search"
+                               placeholder="Orden, material, código, proveedor u orden de compra"
+                               aria-label="Buscar en comprados"
+                               t-att-value="state.busqueda" t-on-input="alEscribir"/>
+                        <div class="comprasrcm-estados" role="group" aria-label="Filtrar por recepción">
+                            <button t-foreach="estados" t-as="e" t-key="e.clave" type="button"
+                                    t-attf-class="comprasrcm-estado {{e.clave === state.estado ? 'comprasrcm-estado--activo' : ''}}"
+                                    t-att-aria-pressed="e.clave === state.estado ? 'true' : 'false'"
+                                    t-on-click="() => this.elegirEstado(e.clave)"
+                                    t-esc="e.etiqueta"/>
+                        </div>
+                        <span class="comprasrea-unit comprasrcm-conteo">
+                            <t t-if="!state.cargando and !state.error">
+                                <t t-if="state.total > state.renglones.length">
+                                    <t t-esc="state.renglones.length"/> más recientes de <t t-esc="state.total"/> · afina la búsqueda
+                                </t>
+                                <t t-else=""><t t-esc="state.total"/> renglón(es)</t>
+                            </t>
+                        </span>
+                    </div>
+
+                    <div t-if="state.error" class="comprasrea-error" role="alert" t-esc="state.error"/>
+                    <div t-else="" class="comprasrcm-scroll">
+                        <table class="comprasrcm-table">
+                            <thead>
+                                <tr>
+                                    <th>Compra</th>
+                                    <th>Orden</th>
+                                    <th>Código</th>
+                                    <th>Material</th>
+                                    <th class="comprasrcm-r">Cant.</th>
+                                    <th>Proveedor</th>
+                                    <th class="comprasrcm-r">P. unit.</th>
+                                    <th class="comprasrcm-r">Total</th>
+                                    <th>Orden de compra</th>
+                                    <th>F. estimada</th>
+                                    <th>Recepción</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="state.cargando">
+                                    <td colspan="11" class="comprasrea-empty"><i class="fa fa-spinner fa-spin"/> Cargando…</td>
+                                </tr>
+                                <tr t-elif="!state.renglones.length">
+                                    <td colspan="11" class="comprasrea-empty">Sin compras con estos filtros</td>
+                                </tr>
+                                <t t-else="">
+                                    <tr t-foreach="state.renglones" t-as="r" t-key="r.id">
+                                        <td class="comprasrcm-nw" t-esc="formatoFecha(r.fecha_compra)"/>
+                                        <td class="comprasrcm-nw">
+                                            <span t-attf-class="comprasrea-fol {{claseFolio(r.tipo)}}"
+                                                  t-att-title="r.tipo or 'Sin tipo'" t-esc="r.folio or '—'"/>
+                                        </td>
+                                        <td class="comprasrea-cod" t-esc="r.codigo"/>
+                                        <td class="comprasrcm-material">
+                                            <t t-esc="r.nombre"/>
+                                            <small t-if="r.cliente" class="comprasrea-dim comprasrcm-sub" t-esc="r.cliente"/>
+                                        </td>
+                                        <td class="comprasrcm-r comprasrea-num" t-esc="r.cantidad"/>
+                                        <td t-esc="r.proveedor or '—'"/>
+                                        <td class="comprasrcm-r comprasrea-num" t-esc="formatoMoneda(r.unitario)"/>
+                                        <td class="comprasrcm-r comprasrea-num" t-esc="formatoMoneda(r.costo)"/>
+                                        <td t-esc="r.orden_compra or '—'"/>
+                                        <td class="comprasrcm-nw" t-esc="formatoFecha(r.fecha_recepcion)"/>
+                                        <td>
+                                            <span t-if="r.comprado" class="comprasrea-pill comprasrea-pill--ok" t-esc="r.comprado"/>
+                                            <span t-else="" class="comprasrea-pill comprasrea-pill--espera">En tránsito</span>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

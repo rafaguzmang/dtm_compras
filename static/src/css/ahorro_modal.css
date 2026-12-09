@@ -1,0 +1,159 @@
+/* =====================================================================
+   Modal del indicador de ahorro (dtm_compras)
+   Se renderiza dentro de ".comprasind" y reutiliza sus variables y clases
+   base (overlay, modal). Aquí solo va lo propio, con el prefijo
+   "comprasaho-". No usar selectores globales.
+   ===================================================================== */
+
+.comprasaho-modal {
+    width: min(1280px, 100%);
+}
+
+.comprasaho-error {
+    color: #b91c1c;
+}
+
+/* ---------- Filtro por mes ---------- */
+.comprasaho-meses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+.comprasaho-mes {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--comprasind-line);
+    background: var(--comprasind-card);
+    color: var(--comprasind-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+}
+.comprasaho-mes:hover:not(:disabled) {
+    background: #faf7f1;
+}
+.comprasaho-mes:disabled {
+    cursor: default;
+    opacity: .6;
+}
+.comprasaho-mes.comprasaho-mes--activo {
+    background: var(--comprasind-ink);
+    border-color: var(--comprasind-ink);
+    color: var(--comprasind-card);
+    opacity: 1;
+}
+
+/* ---------- Tablas ---------- */
+.comprasaho-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--comprasind-line);
+    border-radius: 12px;
+}
+.comprasaho-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.comprasaho-table--material {
+    min-width: 1100px;
+}
+.comprasaho-table th {
+    padding: 10px 12px;
+    background: #faf8f4;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasind-mute);
+    text-align: left;
+    white-space: nowrap;
+}
+.comprasaho-table td {
+    padding: 10px 12px;
+    border-top: 1px solid #f0ece5;
+    vertical-align: top;
+}
+.comprasaho-table .comprasaho-r {
+    text-align: right;
+}
+.comprasaho-fila {
+    cursor: pointer;
+}
+.comprasaho-fila:hover,
+.comprasaho-fila:focus-visible {
+    background: #faf7f1;
+    outline: none;
+}
+.comprasaho-material {
+    min-width: 220px;
+    overflow-wrap: anywhere;
+}
+.comprasaho-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.comprasaho-sub {
+    color: var(--comprasind-mute);
+    font-size: 12px;
+}
+.comprasaho-fuerte {
+    font-weight: 650;
+}
+.comprasaho-tipo {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--comprasind-paper);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ---------- % de ahorro contra la meta ---------- */
+.comprasaho-pct {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.comprasaho-pct--ok {
+    color: #15803d;
+}
+.comprasaho-pct--bajo {
+    color: #b91c1c;
+}
+
+/* ---------- Detalle de la orden ---------- */
+.comprasaho-detalle-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+.comprasaho-btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--comprasind-line);
+    background: var(--comprasind-card);
+    color: var(--comprasind-ink);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+.comprasaho-resumen {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+.comprasaho-dato {
+    display: grid;
+    gap: 2px;
+}
+.comprasaho-dato-label {
+    color: var(--comprasind-mute);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}

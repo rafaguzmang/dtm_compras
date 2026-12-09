@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Todas las clases usan el prefijo "comprasrea-" (ver static/src/css/compras.css) -->
+    <t t-name="dtm_compras.compras" owl="1">
+        <div class="comprasrea">
+            <div class="comprasrea-wrap">
+                <header class="comprasrea-top">
+                    <div>
+                        <p class="comprasrea-eyebrow">Diseño y Transformaciones Metálicas</p>
+                        <h1 class="comprasrea-title">Compras</h1>
+                    </div>
+                    <div class="comprasrea-actions">
+                        <button t-if="state.puedeComprar" class="comprasrea-btn comprasrea-btn-p"
+                                t-on-click="() => this.abrirOrden('nueva')">
+                            <i class="fa fa-file-text-o"/> Generar orden de compra
+                        </button>
+                        <button class="comprasrea-btn" t-on-click="() => this.cargar()" t-att-disabled="state.cargando">
+                            <i class="fa fa-refresh"/> Actualizar
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Filtros: aplican a las dos tablas -->
+                <div class="comprasrea-filterbar">
+                    <div class="comprasrea-filters">
+                        <input type="search" class="comprasrea-input comprasrea-search" placeholder="Buscar material o código"
+                               aria-label="Buscar material o código" t-model="state.filtros.texto"/>
+                        <select class="comprasrea-input" t-model="state.filtros.folio" aria-label="Orden">
+                            <option value="">Todas las órdenes</option>
+                            <option t-foreach="opcionesFolio" t-as="orden" t-key="orden.clave"
+                                    t-att-value="orden.clave" t-esc="orden.etiqueta"/>
+                        </select>
+                        <select class="comprasrea-input" t-model="state.filtros.cliente" aria-label="Cliente">
+                            <option value="">Todos los clientes</option>
+                            <option t-foreach="opcionesCliente" t-as="cliente" t-key="cliente"
+                                    t-att-value="cliente" t-esc="cliente"/>
+                        </select>
+                        <select class="comprasrea-input" t-model="state.filtros.proveedor" aria-label="Proveedor">
+                            <option value="">Todos los proveedores</option>
+                            <option t-foreach="opcionesProveedor" t-as="proveedor" t-key="proveedor"
+                                    t-att-value="proveedor" t-esc="proveedor"/>
+                        </select>
+                        <button class="comprasrea-ghost" t-on-click="limpiarFiltros"
+                                t-att-disabled="!filtrosActivos.length">Limpiar filtros</button>
+                    </div>
+                    <div class="comprasrea-chips">
+                        <t t-if="filtrosActivos.length">
+                            <button t-foreach="filtrosActivos" t-as="filtro" t-key="filtro.clave"
+                                    class="comprasrea-chip" t-on-click="() => this.quitarFiltro(filtro.clave)">
+                                <t t-esc="filtro.etiqueta"/>: <t t-esc="filtro.valor"/> ✕
+                            </button>
+                        </t>
+                        <span t-else="">Sin filtros activos · se muestra lo autorizado pendiente de comprar</span>
+                    </div>
+                </div>
+
+                <div t-if="state.cargando" class="comprasrea-loading">
+                    <i class="fa fa-spinner fa-spin"/> Cargando compras pendientes...
+                </div>
+
+                <div t-elif="state.error" class="comprasrea-error" role="alert" t-esc="state.error"/>
+
+                <t t-else="">
+                    <section t-foreach="zonas" t-as="zona" t-key="zona.clave"
+                             t-attf-class="comprasrea-zone comprasrea-zone--{{zona.clave}}">
+                        <t t-set="grupos" t-value="gruposDe(zona)"/>
+                        <t t-set="resumen" t-value="resumenDe(zona)"/>
+                        <div class="comprasrea-zhead">
+                            <div>
+                                <span class="comprasrea-kicker" t-esc="zona.kicker"/>
+                                <h2 class="comprasrea-ztitle" t-esc="zona.titulo"/>
+                                <p class="comprasrea-zdesc" t-esc="zona.descripcion"/>
+                            </div>
+                            <div class="comprasrea-stats">
+                                <button class="comprasrea-btn comprasrea-btn--sm" t-on-click="() => this.state.compradosZona = zona.clave">
+                                    <i class="fa fa-history"/> Comprados
+                                </button>
+                                <span class="comprasrea-stat">
+                                    <b t-esc="resumen.materiales"/>
+                                    <t t-if="filtrosActivos.length">de <t t-esc="totalDe(zona)"/> </t>materiales
+                                </span>
+                                <span class="comprasrea-stat"><b t-esc="resumen.ordenes"/>órdenes</span>
+                                <span class="comprasrea-stat"><b t-esc="formatoMoneda(resumen.total)"/>total</span>
+                            </div>
+                        </div>
+
+                        <div class="comprasrea-table">
+                            <div class="comprasrea-rhead">
+                                <div>Código</div>
+                                <div>Material</div>
+                                <div>Órdenes</div>
+                                <div class="comprasrea-r">Cant.</div>
+                                <div>Proveedor</div>
+                                <div class="comprasrea-r">P. unit.</div>
+                                <div class="comprasrea-r">Total</div>
+                                <div>Solicitado</div>
+                                <div>F. estimada</div>
+                            </div>
+
+                            <div t-if="!grupos.length" class="comprasrea-empty">
+                                <t t-if="filtrosActivos.length">Sin materiales con estos filtros</t>
+                                <t t-else="">No hay materiales pendientes de comprar</t>
+                            </div>
+
+                            <div t-foreach="grupos" t-as="grupo" t-key="grupo.clave"
+                                 class="comprasrea-row" tabindex="0" role="button"
+                                 t-on-click="() => this.abrirModal(grupo)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.abrirModal(grupo)">
+                                <div class="comprasrea-cod" t-esc="grupo.codigo"/>
+                                <div class="comprasrea-mat">
+                                    <b t-esc="grupo.nombre"/>
+                                    <small t-if="grupo.extra" class="comprasrea-extra">Incluye material extra</small>
+                                </div>
+                                <div class="comprasrea-fols">
+                                    <span t-foreach="foliosDe(grupo)" t-as="orden" t-key="orden_index"
+                                          t-attf-class="comprasrea-fol {{claseFolio(orden.tipo)}}"
+                                          t-att-title="(orden.tipo or 'Sin tipo') + ' · ' + orden.cantidad + ' pza'"
+                                          t-esc="orden.folio"/>
+                                </div>
+                                <div class="comprasrea-num" t-esc="grupo.cantidad"/>
+                                <div class="comprasrea-c">
+                                    <t t-if="grupo.proveedores.length === 1" t-esc="grupo.proveedores[0]"/>
+                                    <span t-elif="grupo.proveedores.length" class="comprasrea-dim"
+                                          t-att-title="grupo.proveedores.join(', ')">
+                                        <t t-esc="grupo.proveedores.length"/> proveedores
+                                    </span>
+                                    <span t-else="" class="comprasrea-dim">Sin proveedor</span>
+                                </div>
+                                <div class="comprasrea-num">
+                                    <t t-if="grupo.unitario !== null" t-esc="formatoMoneda(grupo.unitario)"/>
+                                    <span t-else="" class="comprasrea-dim">Varios</span>
+                                </div>
+                                <div class="comprasrea-num" t-esc="formatoMoneda(grupo.costo)"/>
+                                <div t-esc="formatoFecha(grupo.solicitado)"/>
+                                <div t-esc="formatoFecha(grupo.fechaRecepcion)"/>
+                            </div>
+                        </div>
+                    </section>
+                </t>
+            </div>
+
+            <!-- Modal del material: órdenes en solo lectura + orden de compra (O.C.) de cada renglón -->
+            <t t-set="grupo" t-value="state.modalGrupo"/>
+            <div t-if="grupo" class="comprasrea-overlay" t-on-click.self="() => this.cerrarModal()">
+                <div class="comprasrea-modal" role="dialog" aria-modal="true" aria-labelledby="comprasrea-mtitle">
+                    <div class="comprasrea-mhead">
+                        <div>
+                            <h3 id="comprasrea-mtitle" class="comprasrea-mtitle" t-esc="grupo.nombre"/>
+                            <div class="comprasrea-meta">
+                                Código <t t-esc="grupo.codigo"/> · <t t-esc="grupo.requi ? 'Requisiciones' : 'Material directo'"/>
+                            </div>
+                        </div>
+                        <button class="comprasrea-xbtn" aria-label="Cerrar" t-on-click="() => this.cerrarModal()">✕</button>
+                    </div>
+
+                    <t t-set="resumen" t-value="resumenModal"/>
+                    <div class="comprasrea-mbody">
+                        <div class="comprasrea-mtable">
+                            <div class="comprasrea-orowh">
+                                <div>Orden</div>
+                                <div>Tipo</div>
+                                <div class="comprasrea-r">Ver.</div>
+                                <div>Datos</div>
+                                <div class="comprasrea-r">Cant.</div>
+                                <div>Proveedor</div>
+                                <div class="comprasrea-r">Total</div>
+                                <div>Fechas</div>
+                                <div>O.C.</div>
+                                <div/>
+                            </div>
+                            <div t-if="!state.modalRenglones.length" class="comprasrea-empty">
+                                Quitaste todas las órdenes de esta compra
+                            </div>
+                            <div t-foreach="state.modalRenglones" t-as="r" t-key="r.id" class="comprasrea-orow">
+                                <div class="comprasrea-cod" t-esc="r.folio or '—'"/>
+                                <div>
+                                    <span t-attf-class="comprasrea-fol {{claseFolio(r.tipo)}}" t-esc="r.tipo or '—'"/>
+                                </div>
+                                <div class="comprasrea-num" t-esc="r.revision"/>
+                                <div class="comprasrea-c comprasrea-apilado">
+                                    <b t-if="r.cliente" t-esc="r.cliente"/>
+                                    <small t-if="r.proyecto" t-esc="r.proyecto"/>
+                                    <small class="comprasrea-dim">Autorizó: <t t-esc="r.autoriza or '—'"/></small>
+                                    <small t-if="r.extra_materials" class="comprasrea-extra">Material extra</small>
+                                </div>
+                                <div class="comprasrea-num" t-esc="r.cantidad"/>
+                                <div class="comprasrea-c comprasrea-apilado">
+                                    <b t-esc="r.proveedor or 'Sin proveedor'"/>
+                                    <small class="comprasrea-dim"><t t-esc="formatoMoneda(r.unitario)"/> c/u · <t t-esc="r.entrega or '—'"/></small>
+                                </div>
+                                <div class="comprasrea-num" t-esc="formatoMoneda(r.costo)"/>
+                                <div class="comprasrea-apilado">
+                                    <small><span class="comprasrea-dim">Solicitado</span> <t t-esc="formatoFecha(r.solicitado)"/></small>
+                                    <small><span class="comprasrea-dim">Estimada</span> <t t-esc="formatoFecha(r.fecha_recepcion)"/></small>
+                                    <span t-if="r.status_clave and r.status_clave !== 'entiempo'"
+                                          t-attf-class="comprasrea-pill comprasrea-pill--{{r.status_clave}}" t-esc="r.status"/>
+                                </div>
+                                <!-- Se guarda al salir del input; al generar una orden de compra se llena con su folio -->
+                                <div>
+                                    <input t-if="state.puedeComprar" type="text" aria-label="Orden de compra"
+                                           t-attf-class="comprasrea-input comprasrea-oc {{!ocValida(r.orden_compra) ? 'comprasrea-oc--vacia' : ''}}"
+                                           placeholder="Sin O.C." t-att-value="r.orden_compra"
+                                           t-att-disabled="state.ocGuardando === r.id or state.comprando"
+                                           t-on-change="(ev) => this.cambiarOrdenCompra(r, ev)"/>
+                                    <span t-else="" class="comprasrea-cod" t-esc="r.orden_compra or '—'"/>
+                                </div>
+                                <div>
+                                    <button class="comprasrea-xbtn comprasrea-quitar" title="Quitar de esta compra"
+                                            aria-label="Quitar de esta compra"
+                                            t-on-click="() => this.quitarRenglon(r)">✕</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="comprasrea-side">
+                            <div class="comprasrea-unit">Total de esta compra</div>
+                            <div class="comprasrea-big" t-esc="formatoMoneda(resumen.total)"/>
+                            <div class="comprasrea-unit">
+                                <t t-esc="resumen.piezas"/> pza · <t t-esc="resumen.ordenes"/> orden(es)
+                            </div>
+
+                            <dl class="comprasrea-datos">
+                                <dt>Proveedor</dt>
+                                <dd t-esc="resumen.proveedores.join(', ') or 'Sin proveedor'"/>
+                                <dt>Mostrador</dt>
+                                <dd t-esc="formatoMoneda(state.modalRenglones.length ? state.modalRenglones[0].mostrador : 0)"/>
+                                <dt>Mayoreo</dt>
+                                <dd t-esc="formatoMoneda(state.modalRenglones.length ? state.modalRenglones[0].mayoreo : 0)"/>
+                            </dl>
+                           
+                            <p t-if="!state.puedeComprar" class="comprasrea-unit">Solo consulta: comprar lo hace Administración de compras.</p>
+
+                            <div t-if="state.modalError" class="comprasrea-guardado comprasrea-guardado--error" role="alert">
+                                <i class="fa fa-exclamation-triangle"/> <t t-esc="state.modalError"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="comprasrea-mfoot">
+                        <div class="comprasrea-mfoot-izq">
+                            <button t-if="state.puedeComprar" class="comprasrea-btn comprasrea-btn-p"
+                                    t-att-disabled="state.comprando or state.ocGuardando or !state.modalRenglones.length or sinOrdenCompra"
+                                    t-on-click="() => this.comprar()">
+                                <t t-if="state.comprando"><i class="fa fa-spinner fa-spin"/> Comprando…</t>
+                                <t t-else="">Comprar</t>
+                            </button>
+                            <span class="comprasrea-unit">
+                                <t t-if="quitados">
+                                    <t t-esc="quitados"/> orden(es) quitada(s) de esta compra. Cierra y vuelve a abrir para restaurarlas.
+                                </t>
+                                <t t-elif="state.puedeComprar and sinOrdenCompra">Falta la O.C. en <t t-esc="sinOrdenCompra"/> renglón(es) para poder comprar.</t>
+                            </span>
+                        </div>
+                        <button class="comprasrea-btn" t-on-click="() => this.cerrarModal()">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generar orden de compra: empieza sin material; solo se agrega material pendiente sin
+                 orden de compra (static/src/js/orden_compra_modal.js) -->
+            <OrdenCompraModal t-if="state.ordenVista === 'nueva'"
+                              renglones="[]" pendientes="pendientesSinOrden" proveedor="''"
+                              onSaved="(orden) => this.alGuardarOrden(orden)"
+                              onRevisar="() => this.abrirOrden('revisar')"
+                              onClose="() => this.abrirOrden(null)"/>
+
+            <!-- Historial de órdenes: solo las creadas hoy se actualizan (static/src/js/revisar_ordenes_modal.js) -->
+            <RevisarOrdenesModal t-if="state.ordenVista === 'revisar'"
+                                 onActualizar="(folio) => this.abrirOrden('actualizar', folio)"
+                                 onClose="() => this.abrirOrden('nueva')"/>
+
+            <!-- Actualizar una orden del historial; t-key para recargarla si cambia el folio -->
+            <OrdenCompraModal t-if="state.ordenVista === 'actualizar'" t-key="state.ordenFolio"
+                              folio="state.ordenFolio" renglones="[]" pendientes="pendientesDeOrden" proveedor="''"
+                              onSaved="(orden) => this.alGuardarOrden(orden)"
+                              onRevisar="() => this.abrirOrden('revisar')"
+                              onClose="() => this.abrirOrden('revisar')"/>
+
+            <!-- Consulta de lo ya comprado (static/src/js/comprados_modal.js) -->
+            <CompradosModal t-if="zonaComprados" t-key="zonaComprados.clave"
+                            requi="zonaComprados.requi" titulo="zonaComprados.compradosTitulo"
+                            onClose="() => this.state.compradosZona = null"/>
+        </div>
+    </t>
+</templates>

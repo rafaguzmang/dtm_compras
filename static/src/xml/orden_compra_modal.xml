@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Se renderiza dentro de ".comprasrea": usa sus clases base ("comprasrea-", ver
+         static/src/css/compras.css) + propias ("comprasoc-", ver static/src/css/orden_compra_modal.css).
+         Los campos obligatorios vacíos llevan "comprasoc-invalido" (borde rojo). -->
+    <t t-name="dtm_compras.orden_compra_modal" owl="1">
+        <div class="comprasrea-overlay comprasoc-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprasrea-modal comprasoc-modal" role="dialog" aria-modal="true" aria-labelledby="comprasoc-titulo">
+                <div class="comprasrea-mhead">
+                    <div>
+                        <h3 id="comprasoc-titulo" class="comprasrea-mtitle">
+                            <t t-if="esActualizacion">Actualizar orden de compra <t t-esc="props.folio"/></t>
+                            <t t-else="">Nueva orden de compra</t>
+                        </h3>
+                        <div class="comprasrea-meta">
+                            <t t-if="esActualizacion">Los renglones que quites de la orden quedan sin orden de compra</t>
+                            <t t-else="">El folio se asigna al guardar y se usa como número de orden de compra</t>
+                        </div>
+                    </div>
+                    <div class="comprasoc-head-acciones">
+                        <!-- Historial de órdenes (static/src/js/revisar_ordenes_modal.js) -->
+                        <button t-if="!esActualizacion and props.onRevisar" class="comprasrea-btn comprasrea-btn--sm"
+                                t-on-click="() => props.onRevisar()">
+                            <i class="fa fa-list-alt"/> Revisar órdenes
+                        </button>
+                        <button t-if="esActualizacion and props.onRevisar" class="comprasrea-btn comprasrea-btn--sm"
+                                t-on-click="() => props.onRevisar()">
+                            <i class="fa fa-arrow-left"/> Historial
+                        </button>
+                        <button class="comprasrea-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                    </div>
+                </div>
+
+                <div class="comprasoc-body">
+                    <!-- Datos generales -->
+                    <div class="comprasoc-datos">
+                        <label class="comprasrea-field">Proveedor
+                            <select t-attf-class="comprasrea-input {{!state.proveedorId ? 'comprasoc-invalido' : ''}}"
+                                    t-att-disabled="state.cargando"
+                                    t-on-change="(ev) => this.elegirProveedor(ev.target.value)">
+                                <option value="" t-att-selected="!state.proveedorId">
+                                    <t t-esc="state.cargando ? 'Cargando…' : 'Elige un proveedor'"/>
+                                </option>
+                                <option t-foreach="state.proveedores" t-as="p" t-key="p.id"
+                                        t-att-value="p.id" t-att-selected="esProveedorElegido(p)"
+                                        t-esc="p.nombre"/>
+                            </select>
+                        </label>
+                        <!-- Solo lectura: sale del proveedor elegido (razón social o, sin ella, el nombre) -->
+                        <label class="comprasrea-field">Cliente (razón social)
+                            <input type="text" readonly="readonly" t-att-value="state.cliente"
+                                   t-attf-class="comprasrea-input comprasoc-solo-lectura {{!state.cliente ? 'comprasoc-invalido' : ''}}"/>
+                        </label>
+                        <label class="comprasrea-field">RFC
+                            <input type="text" maxlength="13"
+                                   t-attf-class="comprasrea-input comprasoc-rfc {{!rfcValido ? 'comprasoc-invalido' : ''}}"
+                                   t-att-value="state.rfc" t-att-readonly="rfcDelCatalogo"
+                                   t-on-input="alCambiarRfc"/>
+                            <small t-if="rfcDelCatalogo" class="comprasoc-ayuda">Del catálogo de proveedores</small>
+                            <small t-elif="!state.rfc" class="comprasoc-ayuda comprasoc-ayuda--error">Escribe el RFC del proveedor</small>
+                            <small t-elif="!rfcValido" class="comprasoc-ayuda comprasoc-ayuda--error">
+                                Formato no válido (<t t-esc="state.rfc.length"/> caracteres): 3 o 4 letras, fecha AAMMDD y 3 de homoclave
+                            </small>
+                            <small t-elif="proveedor" class="comprasoc-ayuda comprasoc-ayuda--aviso">
+                                Se guardará en el catálogo de proveedores
+                            </small>
+                        </label>
+                        <label class="comprasrea-field">Fecha
+                            <input type="date" t-model="state.fecha"
+                                   t-attf-class="comprasrea-input {{!state.fecha ? 'comprasoc-invalido' : ''}}"/>
+                        </label>
+                    </div>
+
+                    <!-- Material de la orden: cada renglón sale de material pendiente de comprar -->
+                    <div class="comprasoc-scroll">
+                        <table class="comprasoc-table">
+                            <thead>
+                                <tr>
+                                    <th class="comprasoc-r comprasoc-col-cant">Cantidad</th>
+                                    <th class="comprasoc-col-unidad">Unidad</th>
+                                    <th>Descripción</th>
+                                    <th class="comprasoc-r comprasoc-col-valor">Valor unit.</th>
+                                    <th class="comprasoc-r comprasoc-col-importe">Importe</th>
+                                    <th class="comprasoc-col-quitar"/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-if="!state.lineas.length">
+                                    <td colspan="6" class="comprasrea-empty">Agrega material pendiente de comprar</td>
+                                </tr>
+                                <tr t-foreach="state.lineas" t-as="linea" t-key="linea.id">
+                                    <td>
+                                        <input type="number" min="0" step="any" aria-label="Cantidad"
+                                               t-attf-class="comprasrea-input comprasoc-num {{vacio(linea, 'cantidad') ? 'comprasoc-invalido' : ''}}"
+                                               t-att-value="linea.cantidad"
+                                               t-on-input="(ev) => this.cambiarNumero(linea, 'cantidad', ev)"/>
+                                    </td>
+                                    <td>
+                                        <input type="text" aria-label="Unidad" t-model="linea.unidad"
+                                               t-attf-class="comprasrea-input {{vacio(linea, 'unidad') ? 'comprasoc-invalido' : ''}}"/>
+                                    </td>
+                                    <td>
+                                        <input type="text" aria-label="Descripción" t-model="linea.descripcion"
+                                               t-attf-class="comprasrea-input {{vacio(linea, 'descripcion') ? 'comprasoc-invalido' : ''}}"/>
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01" aria-label="Valor unitario"
+                                               t-attf-class="comprasrea-input comprasoc-num {{vacio(linea, 'valor_unitario') ? 'comprasoc-invalido' : ''}}"
+                                               t-att-value="linea.valor_unitario"
+                                               t-on-input="(ev) => this.cambiarNumero(linea, 'valor_unitario', ev)"/>
+                                    </td>
+                                    <td class="comprasoc-r comprasrea-num" t-esc="formatoMoneda(importe(linea))"/>
+                                    <td>
+                                        <button class="comprasrea-xbtn comprasrea-quitar" title="Quitar renglón" aria-label="Quitar renglón"
+                                                t-on-click="() => this.quitarLinea(linea)">✕</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="comprasoc-pie">
+                        <!-- Solo material pendiente de comprar (dtm.compras.realizado sin listo_btn) que no está en la orden -->
+                        <t t-set="disp" t-value="disponibles"/>
+                        <label class="comprasrea-field comprasoc-agregar">Agregar renglón
+                            <select class="comprasrea-input" t-att-disabled="!disp.total" t-on-change="agregarDisponible">
+                                <option value="" selected="selected">
+                                    <t t-esc="disp.total ? 'Elige material pendiente de comprar…' : 'No hay más material pendiente'"/>
+                                </option>
+                                <optgroup t-if="disp.delProveedor.length" label="Del mismo proveedor">
+                                    <option t-foreach="disp.delProveedor" t-as="g" t-key="g.clave"
+                                            t-att-value="g.clave" t-esc="g.etiqueta"/>
+                                </optgroup>
+                                <optgroup t-if="disp.otros.length" label="Otros proveedores">
+                                    <option t-foreach="disp.otros" t-as="g" t-key="g.clave"
+                                            t-att-value="g.clave" t-esc="g.etiqueta"/>
+                                </optgroup>
+                            </select>
+                        </label>
+                        <t t-set="suma" t-value="totales"/>
+                        <dl class="comprasoc-totales">
+                            <dt>Subtotal</dt>
+                            <dd t-esc="formatoMoneda(suma.subtotal)"/>
+                            <dt>IVA 16%</dt>
+                            <dd t-esc="formatoMoneda(suma.iva)"/>
+                            <dt class="comprasoc-total">Total</dt>
+                            <dd class="comprasoc-total" t-esc="formatoMoneda(suma.total)"/>
+                        </dl>
+                    </div>
+
+                    <div t-if="state.error" class="comprasrea-guardado comprasrea-guardado--error" role="alert">
+                        <i class="fa fa-exclamation-triangle"/> <t t-esc="state.error"/>
+                    </div>
+                </div>
+
+                <div class="comprasrea-mfoot">
+                    <div class="comprasrea-mfoot-izq">
+                        <button class="comprasrea-btn comprasrea-btn-p"
+                                t-att-disabled="state.guardando or state.cargando or faltantes.length"
+                                t-on-click="() => this.guardar()">
+                            <t t-if="state.guardando"><i class="fa fa-spinner fa-spin"/> Guardando…</t>
+                            <t t-elif="esActualizacion">Actualizar orden</t>
+                            <t t-else="">Guardar orden</t>
+                        </button>
+                        <span t-if="faltantes.length" class="comprasrea-unit">Falta: <t t-esc="faltantes.join(', ')"/></span>
+                    </div>
+                    <button class="comprasrea-btn" t-on-click="() => props.onClose()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

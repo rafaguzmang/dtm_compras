@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="dtm_compras_compras_action" model="ir.actions.client">
+        <field name="name">Compras</field>
+        <field name="tag">dtm_compras.compras</field>
+    </record>
+</odoo>

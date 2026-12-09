@@ -47,62 +47,74 @@ def _puede_comprar(user):
     return bool(correos & set(CORREOS_COMPRA))
 
 
+def clientes_por_folio(folios):
+    """Cliente y proyecto de cada orden OT/NPI, cruzando los folios (números) con el ot_number
+    de las órdenes (igual que Conceptos en action_wizard), una consulta por modelo.
+    Regresa {(tipo_orden, folio_texto): {'cliente': ..., 'proyecto': ...}}, más un respaldo
+    (None, folio_texto) por si el tipo de orden no coincide. Leer con dato_de().
+
+    Fuentes, de menor a mayor prioridad (la última que tenga el dato gana):
+      1. dtm.facturado.npi: NPI que ya se facturaron y salieron de dtm.odt.
+      2. dtm.odt: órdenes vigentes; si hay varias versiones, gana la más reciente.
+    """
+    folios = set(folios)
+    if not folios:
+        return {}
+
+    fuentes = [
+        # (modelo, orden de lectura, tipo por defecto si tipe_order viene vacío)
+        ('dtm.facturado.npi', 'id asc', 'NPI'),
+        ('dtm.odt', 'revision_ot asc, id asc', None),
+    ]
+    clientes = {}  # {(tipo, folio): {'cliente': ..., 'proyecto': ...}}
+    for modelo, orden, tipo_defecto in fuentes:
+        if modelo not in request.env:  # el módulo que lo define puede no estar instalado
+            continue
+        campos = ['ot_number', 'tipe_order', 'name_client']
+        if 'product_name' in request.env[modelo]._fields:  # nombre del proyecto
+            campos.append('product_name')
+        registros = request.env[modelo].sudo().search_read(
+            [('ot_number', 'in', list(folios))], campos, order=orden,
+        )
+        for registro in registros:
+            cliente = (registro['name_client'] or '').strip()
+            if cliente == 'Nombre del Cliente':  # valor por defecto del campo
+                cliente = ''
+            proyecto = (registro.get('product_name') or '').strip()
+            if not cliente and not proyecto:
+                continue
+            folio = str(registro['ot_number'])
+            # Respaldo (None, folio) por si el tipo de orden de requerido no coincide con el de la orden
+            for clave in ((registro['tipe_order'] or tipo_defecto, folio), (None, folio)):
+                datos = clientes.setdefault(clave, {})
+                if cliente:
+                    datos['cliente'] = cliente
+                if proyecto:
+                    datos['proyecto'] = proyecto
+    return clientes
+
+
+def dato_de(clientes, tipo_orden, folio, campo):
+    """Dato ('cliente' o 'proyecto') de una orden en el resultado de clientes_por_folio."""
+    folio = str(folio or '')
+    return (clientes.get((tipo_orden, folio), {}).get(campo)
+            or clientes.get((None, folio), {}).get(campo) or '')
+
+
 class CotizacionesController(http.Controller):
 
     @staticmethod
     def _clientes_por_folio(requeridos):
-        """Cliente de cada orden OT/NPI, cruzando el folio de dtm.compras.requerido con el
-        ot_number de las órdenes (igual que Conceptos en action_wizard), una consulta por modelo.
-        Regresa {(tipo_orden, folio): cliente}. Las requisiciones no tienen cliente.
-
-        Fuentes, de menor a mayor prioridad (la última que tenga cliente gana):
-          1. dtm.facturado.npi: NPI que ya se facturaron y salieron de dtm.odt.
-          2. dtm.odt: órdenes vigentes; si hay varias versiones, gana la más reciente.
-        """
-        folios = set()
-        for req in requeridos:
-            if req.tipo_orden != 'Requi' and (req.orden_trabajo or '').isdigit():
-                folios.add(int(req.orden_trabajo))
-        if not folios:
-            return {}
-
-        fuentes = [
-            # (modelo, orden de lectura, tipo por defecto si tipe_order viene vacío)
-            ('dtm.facturado.npi', 'id asc', 'NPI'),
-            ('dtm.odt', 'revision_ot asc, id asc', None),
-        ]
-        clientes = {}  # {(tipo, folio): {'cliente': ..., 'proyecto': ...}}
-        for modelo, orden, tipo_defecto in fuentes:
-            if modelo not in request.env:  # el módulo que lo define puede no estar instalado
-                continue
-            campos = ['ot_number', 'tipe_order', 'name_client']
-            if 'product_name' in request.env[modelo]._fields:  # nombre del proyecto
-                campos.append('product_name')
-            registros = request.env[modelo].sudo().search_read(
-                [('ot_number', 'in', list(folios))], campos, order=orden,
-            )
-            for registro in registros:
-                cliente = (registro['name_client'] or '').strip()
-                if cliente == 'Nombre del Cliente':  # valor por defecto del campo
-                    cliente = ''
-                proyecto = (registro.get('product_name') or '').strip()
-                if not cliente and not proyecto:
-                    continue
-                folio = str(registro['ot_number'])
-                # Respaldo (None, folio) por si el tipo de orden de requerido no coincide con el de la orden
-                for clave in ((registro['tipe_order'] or tipo_defecto, folio), (None, folio)):
-                    datos = clientes.setdefault(clave, {})
-                    if cliente:
-                        datos['cliente'] = cliente
-                    if proyecto:
-                        datos['proyecto'] = proyecto
-        return clientes
+        """clientes_por_folio con los folios OT/NPI de los renglones de dtm.compras.requerido.
+        Las requisiciones no tienen cliente."""
+        return clientes_por_folio(
+            int(req.orden_trabajo) for req in requeridos
+            if req.tipo_orden != 'Requi' and (req.orden_trabajo or '').isdigit()
+        )
 
     @staticmethod
     def _dato_de(clientes, req, campo):
-        folio = req.orden_trabajo or ''
-        return (clientes.get((req.tipo_orden, folio), {}).get(campo)
-                or clientes.get((None, folio), {}).get(campo) or '')
+        return dato_de(clientes, req.tipo_orden, req.orden_trabajo, campo)
 
     @classmethod
     def _cliente_de(cls, clientes, req):
@@ -404,7 +416,8 @@ class CotizacionesController(http.Controller):
     def get_proveedores(self, **kw):
         """Proveedores para el selector del modal."""
         proveedores = request.env['dtm.compras.proveedores'].search([], order='nombre')
-        return [{'id': p.id, 'nombre': p.nombre or ''} for p in proveedores]
+        return [{'id': p.id, 'nombre': p.nombre or '', 'razon_social': p.razon_social or '', 'rfc': p.rfc or ''}
+                for p in proveedores]
 
     @http.route('/dtm_compras/material/guardar', type='json', auth='user', methods=['POST'])
     def guardar_campo(self, material_id, campo, valor, **kw):

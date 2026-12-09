@@ -1,0 +1,564 @@
+/* =====================================================================
+   Vista OWL de Compras (dtm_compras)
+   Mismo diseño que Cotizaciones, con su propio prefijo "comprasrea-".
+   Todo cuelga de ".comprasrea" para no chocar con estilos de Odoo ni de
+   otros módulos. No usar selectores globales (body, h1, input, :root, *).
+   ===================================================================== */
+
+/* ---------- Raíz y variables (scoped, no :root) ---------- */
+.comprasrea {
+    --comprasrea-paper: #f5f3ee;
+    --comprasrea-card: #fffdf9;
+    --comprasrea-ink: #1c1a17;
+    --comprasrea-mute: #77716a;
+    --comprasrea-line: #e4dfd6;
+    --comprasrea-proj: #0f766e;
+    --comprasrea-proj-soft: #e2f1ee;
+    --comprasrea-prod: #b45309;
+    --comprasrea-prod-soft: #fbeedd;
+    --comprasrea-ok: #15803d;
+    --comprasrea-ok-soft: #e3f4e8;
+    --comprasrea-bad: #b91c1c;
+    --comprasrea-bad-soft: #fbe4e4;
+    --comprasrea-npi: #6d28d9;
+    --comprasrea-npi-soft: #ece6fb;
+    --comprasrea-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+    height: 100%;
+    overflow: auto;
+    background: var(--comprasrea-paper);
+    color: var(--comprasrea-ink);
+    font: 14px/1.45 Inter, system-ui, "Segoe UI", Arial, sans-serif;
+}
+.comprasrea,
+.comprasrea *,
+.comprasrea *::before,
+.comprasrea *::after {
+    box-sizing: border-box;
+}
+
+.comprasrea-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+    display: grid;
+    gap: 18px;
+}
+
+/* ---------- Encabezado ---------- */
+.comprasrea-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.comprasrea-eyebrow {
+    margin: 0 0 4px;
+    color: var(--comprasrea-mute);
+    font-size: 12px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.comprasrea-title {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--comprasrea-ink);
+}
+.comprasrea-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* ---------- Controles ---------- */
+.comprasrea-input {
+    font: inherit;
+    padding: 8px 12px;
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 10px;
+    background: var(--comprasrea-card);
+    color: var(--comprasrea-ink);
+    min-width: 0;
+}
+.comprasrea-input:focus {
+    outline: 2px solid #cfc6b8;
+    border-color: #b9ae9e;
+}
+.comprasrea-search {
+    width: 300px;
+    max-width: 100%;
+    border-radius: 999px;
+    padding-left: 14px;
+}
+.comprasrea-filterbar {
+    display: grid;
+    gap: 10px;
+}
+.comprasrea-filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.comprasrea-filters select.comprasrea-input {
+    width: 200px;
+}
+.comprasrea-ghost {
+    background: none;
+    border: 1px dashed #c8bfb1;
+    border-radius: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--comprasrea-mute);
+    font: inherit;
+}
+.comprasrea-ghost:disabled {
+    opacity: .5;
+    cursor: default;
+}
+.comprasrea-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 24px;
+    color: var(--comprasrea-mute);
+    font-size: 12px;
+    align-items: center;
+}
+.comprasrea-chip {
+    background: var(--comprasrea-card);
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 999px;
+    padding: 3px 10px;
+    cursor: pointer;
+    color: var(--comprasrea-ink);
+    font: inherit;
+    font-size: 12px;
+}
+.comprasrea-btn {
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--comprasrea-line);
+    background: var(--comprasrea-card);
+    color: var(--comprasrea-ink);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+.comprasrea-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+.comprasrea-btn--sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+.comprasrea-btn-p {
+    background: var(--comprasrea-ink);
+    color: #fff;
+    border-color: var(--comprasrea-ink);
+}
+.comprasrea-btn-p:disabled {
+    opacity: .4;
+}
+
+/* ---------- Zonas ---------- */
+.comprasrea-zone {
+    background: var(--comprasrea-card);
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 16px;
+    overflow: hidden;
+}
+.comprasrea-zone--proj {
+    border-top: 4px solid var(--comprasrea-proj);
+}
+.comprasrea-zone--prod {
+    border-top: 4px solid var(--comprasrea-prod);
+}
+.comprasrea-zhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    padding: 18px 20px 14px;
+    flex-wrap: wrap;
+}
+.comprasrea-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.comprasrea-zone--proj .comprasrea-kicker {
+    color: var(--comprasrea-proj);
+}
+.comprasrea-zone--prod .comprasrea-kicker {
+    color: var(--comprasrea-prod);
+}
+.comprasrea-ztitle {
+    margin: 2px 0;
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--comprasrea-ink);
+}
+.comprasrea-zdesc {
+    margin: 0;
+    color: var(--comprasrea-mute);
+    font-size: 13px;
+}
+.comprasrea-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.comprasrea-stat {
+    background: var(--comprasrea-paper);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--comprasrea-mute);
+}
+.comprasrea-stat b {
+    color: var(--comprasrea-ink);
+    font-size: 15px;
+    margin-right: 4px;
+}
+
+/* ---------- Tabla (grid) ---------- */
+.comprasrea-table {
+    border-top: 1px solid var(--comprasrea-line);
+    overflow-x: auto;
+}
+/* Código | Material | Órdenes | Cant. | Proveedor | P. unit. | Total | Solicitado | F. estimada */
+.comprasrea-rhead,
+.comprasrea-row {
+    display: grid;
+    grid-template-columns: 76px minmax(240px, 2.4fr) 120px 56px minmax(120px, 1fr) 100px 108px 92px 92px;
+    gap: 12px;
+    align-items: center;
+    padding: 0 20px;
+}
+.comprasrea-rhead {
+    height: 36px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+    background: #faf8f4;
+    border-bottom: 1px solid var(--comprasrea-line);
+}
+.comprasrea-row {
+    min-height: 56px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0ece5;
+    cursor: pointer;
+    transition: background .12s;
+}
+.comprasrea-row:hover,
+.comprasrea-row:focus-visible {
+    background: #faf7f1;
+    outline: none;
+}
+.comprasrea-row:last-child {
+    border-bottom: 0;
+}
+.comprasrea-r {
+    text-align: right;
+}
+.comprasrea-c {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.comprasrea-cod {
+    font-family: var(--comprasrea-mono);
+    font-size: 13px;
+    color: var(--comprasrea-mute);
+}
+.comprasrea-mat {
+    min-width: 0;
+}
+.comprasrea-mat b {
+    display: block;
+    font-weight: 600;
+    line-height: 1.35;
+}
+.comprasrea-extra {
+    display: block;
+    color: var(--comprasrea-prod);
+    font-size: 11px;
+    font-weight: 600;
+}
+.comprasrea-fols {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.comprasrea-fol {
+    font-family: var(--comprasrea-mono);
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--comprasrea-paper);
+    color: var(--comprasrea-ink);
+}
+.comprasrea-fol--OT {
+    background: var(--comprasrea-proj-soft);
+    color: var(--comprasrea-proj);
+}
+.comprasrea-fol--NPI {
+    background: var(--comprasrea-npi-soft);
+    color: var(--comprasrea-npi);
+}
+.comprasrea-fol--Requi {
+    background: var(--comprasrea-prod-soft);
+    color: var(--comprasrea-prod);
+}
+.comprasrea-dim {
+    color: var(--comprasrea-mute);
+}
+.comprasrea-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+.comprasrea-empty {
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--comprasrea-mute);
+}
+.comprasrea-loading {
+    color: var(--comprasrea-mute);
+}
+.comprasrea-error {
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--comprasrea-bad-soft);
+    color: var(--comprasrea-bad);
+}
+
+/* ---------- Pills ---------- */
+.comprasrea-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.comprasrea-pill--retraso,
+.comprasrea-pill--cancelado {
+    background: var(--comprasrea-bad-soft);
+    color: var(--comprasrea-bad);
+}
+.comprasrea-pill--ok {
+    background: var(--comprasrea-ok-soft);
+    color: var(--comprasrea-ok);
+}
+.comprasrea-pill--espera {
+    background: var(--comprasrea-prod-soft);
+    color: var(--comprasrea-prod);
+}
+
+/* ---------- Modal ---------- */
+.comprasrea-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 26, 23, .45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1050;
+}
+.comprasrea-modal {
+    background: var(--comprasrea-card);
+    border-radius: 18px;
+    width: min(1180px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+}
+.comprasrea-mhead {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--comprasrea-line);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: start;
+}
+.comprasrea-mtitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+}
+.comprasrea-meta {
+    color: var(--comprasrea-mute);
+    font-size: 13px;
+    margin-top: 2px;
+}
+.comprasrea-xbtn {
+    background: none;
+    border: 0;
+    color: var(--comprasrea-mute);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px;
+}
+.comprasrea-mbody {
+    padding: 16px 22px;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: 1fr 270px;
+    gap: 18px;
+    align-items: start;
+}
+.comprasrea-mtable {
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+/* Orden | Tipo | Ver. | Datos | Cant. | Proveedor | Total | Fechas | O.C. | quitar */
+.comprasrea-orowh,
+.comprasrea-orow {
+    display: grid;
+    grid-template-columns: 70px 62px 36px minmax(140px, 1.3fr) 48px minmax(130px, 1.2fr) 96px 130px 96px 28px;
+    gap: 10px;
+    align-items: center;
+    padding: 0 12px;
+}
+.comprasrea-orowh {
+    height: 34px;
+    background: #faf8f4;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+}
+.comprasrea-orow {
+    min-height: 54px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 1px solid #f0ece5;
+}
+.comprasrea-apilado b,
+.comprasrea-apilado small {
+    display: block;
+    line-height: 1.35;
+}
+.comprasrea-apilado small {
+    font-size: 12px;
+}
+.comprasrea-apilado .comprasrea-pill {
+    margin-top: 3px;
+}
+/* Columna O.C. del modal del material */
+.comprasrea-oc {
+    width: 100%;
+    padding: 6px 8px;
+    font-family: var(--comprasrea-mono);
+}
+.comprasrea-oc--vacia {
+    border-style: dashed;
+}
+.comprasrea-quitar {
+    font-size: 14px;
+    border-radius: 6px;
+}
+.comprasrea-quitar:hover {
+    color: var(--comprasrea-bad);
+    background: var(--comprasrea-bad-soft);
+}
+
+/* Panel lateral */
+.comprasrea-side {
+    background: var(--comprasrea-paper);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.comprasrea-big {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+.comprasrea-unit {
+    color: var(--comprasrea-mute);
+    font-size: 13px;
+    margin: 0;
+}
+.comprasrea-datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
+    margin: 4px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--comprasrea-line);
+    font-size: 13px;
+}
+.comprasrea-datos dt {
+    color: var(--comprasrea-mute);
+    font-weight: 400;
+}
+.comprasrea-datos dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.comprasrea-field {
+    font-size: 12px;
+    color: var(--comprasrea-mute);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    margin: 4px 0 0;
+    font-weight: 600;
+}
+.comprasrea-field .comprasrea-input {
+    width: 100%;
+    font-weight: 400;
+}
+.comprasrea-guardado {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.comprasrea-guardado--error {
+    color: var(--comprasrea-bad);
+    background: var(--comprasrea-bad-soft);
+}
+.comprasrea-mfoot {
+    padding: 14px 22px;
+    border-top: 1px solid var(--comprasrea-line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.comprasrea-mfoot-izq {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+    .comprasrea-rhead { display: none; }
+    .comprasrea-row { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 20px; }
+    .comprasrea-row .comprasrea-mat { grid-column: 1 / -1; }
+    .comprasrea-mbody { grid-template-columns: 1fr; }
+    .comprasrea-orowh { display: none; }
+    .comprasrea-orow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+}

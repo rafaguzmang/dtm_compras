@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Clases base de Indicadores ("comprasind-", ver static/src/css/indicadores.css) + propias
+         del modal ("comprasaho-", ver static/src/css/ahorro_modal.css) -->
+    <t t-name="dtm_compras.ahorro_modal" owl="1">
+        <t t-set="orden" t-value="state.seleccionada"/>
+        <div class="comprasind-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprasind-modal comprasaho-modal" role="dialog" aria-modal="true" aria-labelledby="comprasind-titulo-ahorro">
+                <div class="comprasind-mhead">
+                    <div>
+                        <h3 id="comprasind-titulo-ahorro" class="comprasind-mtitle">
+                            <t t-if="orden">
+                                <t t-esc="orden.tipo_orden"/> <t t-esc="orden.orden_trabajo"/>
+                            </t>
+                            <t t-else="">Ahorro sobre costo inicial</t>
+                        </h3>
+                        <div class="comprasind-meta">
+                            <t t-if="orden"><t t-esc="orden.cliente or 'Sin cliente'"/> · <t t-esc="orden.proyecto or 'Sin proyecto'"/></t>
+                            <t t-else="">Meta: <t t-esc="meta"/>% de ahorro sobre el costo inicial al cierre de cada proyecto · <t t-esc="nombreMes"/></t>
+                        </div>
+                    </div>
+                    <button class="comprasind-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasind-mbody">
+                    <!-- Filtro por mes (solo en la lista de órdenes) -->
+                    <div t-if="!orden" class="comprasaho-meses" role="group" aria-label="Filtrar por mes">
+                        <button t-foreach="meses" t-as="m" t-key="m.numero" type="button"
+                                t-attf-class="comprasaho-mes {{m.numero === state.mes ? 'comprasaho-mes--activo' : ''}}"
+                                t-att-aria-pressed="m.numero === state.mes ? 'true' : 'false'"
+                                t-att-disabled="state.cargando"
+                                t-on-click="() => this.seleccionarMes(m.numero)"
+                                t-esc="m.nombre"/>
+                    </div>
+
+                    <p t-if="state.cargando" class="comprasind-vacio">Cargando…</p>
+                    <p t-elif="state.error" class="comprasind-vacio comprasaho-error" t-esc="state.error"/>
+
+                    <!-- Detalle de la orden -->
+                    <t t-elif="orden">
+                        <div class="comprasaho-detalle-top">
+                            <button class="comprasaho-btn" t-on-click="() => this.volver()">
+                                <i class="fa fa-arrow-left" aria-hidden="true"/> Volver
+                            </button>
+                            <div class="comprasaho-resumen">
+                                <div class="comprasaho-dato">
+                                    <span class="comprasaho-dato-label">Costo inicial</span>
+                                    <span class="comprasaho-num" t-esc="formatoMoneda(orden.costo_inicial)"/>
+                                </div>
+                                <div class="comprasaho-dato">
+                                    <span class="comprasaho-dato-label">Costo de compra</span>
+                                    <span class="comprasaho-num" t-esc="formatoMoneda(orden.costo_compra)"/>
+                                </div>
+                                <div class="comprasaho-dato">
+                                    <span class="comprasaho-dato-label">Ahorro</span>
+                                    <span class="comprasaho-num" t-esc="formatoMoneda(orden.ahorro)"/>
+                                </div>
+                                <div class="comprasaho-dato">
+                                    <span class="comprasaho-dato-label">Ahorro %</span>
+                                    <span t-attf-class="comprasaho-pct {{clasePct(orden.ahorro_pct)}}" t-esc="formatoPct(orden.ahorro_pct)"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="comprasaho-scroll">
+                            <table class="comprasaho-table comprasaho-table--material">
+                                <thead>
+                                    <tr>
+                                        <th>Material</th>
+                                        <th class="comprasaho-r">Cantidad</th>
+                                        <th>Proveedor 1</th>
+                                        <th>Proveedor 2</th>
+                                        <th>Proveedor 3</th>
+                                        <th class="comprasaho-r">Precio más bajo</th>
+                                        <th class="comprasaho-r">Precio promedio</th>
+                                        <th class="comprasaho-r">Precio más alto</th>
+                                        <th class="comprasaho-r">Precio de compra</th>
+                                        <th class="comprasaho-r">Diferencia</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="orden.materiales" t-as="mat" t-key="mat.id">
+                                        <td class="comprasaho-material" t-esc="mat.material"/>
+                                        <td class="comprasaho-r comprasaho-num" t-esc="mat.cantidad"/>
+                                        <td t-foreach="mat.proveedores" t-as="prov" t-key="prov_index">
+                                            <t t-if="prov.nombre">
+                                                <div t-esc="prov.nombre"/>
+                                                <div class="comprasaho-sub comprasaho-num" t-esc="formatoMoneda(prov.precio)"/>
+                                            </t>
+                                            <span t-else="" class="comprasaho-sub">—</span>
+                                        </td>
+                                        <td class="comprasaho-r comprasaho-num" t-esc="formatoMoneda(mat.precio_bajo)"/>
+                                        <td class="comprasaho-r comprasaho-num" t-esc="formatoMoneda(mat.precio_promedio)"/>
+                                        <td class="comprasaho-r comprasaho-num" t-esc="formatoMoneda(mat.precio_alto)"/>
+                                        <td class="comprasaho-r comprasaho-num comprasaho-fuerte" t-esc="formatoMoneda(mat.precio_compra)"/>
+                                        <td class="comprasaho-r comprasaho-num" t-esc="formatoMoneda(mat.diferencia)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+
+                    <!-- Lista de órdenes -->
+                    <p t-elif="!state.ordenes.length" class="comprasind-vacio">No hay órdenes con cotizaciones en <t t-esc="nombreMes"/>.</p>
+                    <div t-else="" class="comprasaho-scroll">
+                        <table class="comprasaho-table">
+                            <thead>
+                                <tr>
+                                    <th>Orden de trabajo</th>
+                                    <th>Cliente</th>
+                                    <th>Proyecto</th>
+                                    <th class="comprasaho-r">Ahorro %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.ordenes" t-as="ord" t-key="ord.clave"
+                                    class="comprasaho-fila" tabindex="0"
+                                    t-on-click="() => this.abrirOrden(ord)"
+                                    t-on-keydown="(ev) => ev.key === 'Enter' and this.abrirOrden(ord)">
+                                    <td>
+                                        <span class="comprasaho-tipo" t-esc="ord.tipo_orden or '—'"/>
+                                        <span class="comprasaho-num" t-esc="ord.orden_trabajo"/>
+                                    </td>
+                                    <td t-esc="ord.cliente or '—'"/>
+                                    <td t-esc="ord.proyecto or '—'"/>
+                                    <td class="comprasaho-r">
+                                        <span t-attf-class="comprasaho-pct {{clasePct(ord.ahorro_pct)}}" t-esc="formatoPct(ord.ahorro_pct)"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -17,6 +17,7 @@
                 <search>
                     <field name="nombre"/>
                     <field name="razon_social"/>
+                    <field name="rfc"/>
                     <field name="correo"/>
                 </search>
             </field>
@@ -29,6 +30,7 @@
                 <tree>
                     <field name="nombre"/>
                     <field name="razon_social"/>
+                    <field name="rfc"/>
                     <field name="telefono"/>
                     <field name="correo"/>
                 </tree>
@@ -45,6 +47,7 @@
                             <group>
                                 <field name="nombre"/>
                                 <field name="razon_social"/>
+                                <field name="rfc"/>
                             </group>
                             <group>
                                 <field name="telefono" widget="phone"/>

@@ -1,0 +1,186 @@
+/* =====================================================================
+   Historial de órdenes de compra (dtm_compras)
+   Se renderiza dentro de ".comprasrea" y reutiliza sus variables y clases
+   base (overlay, modal, pills, botones). Aquí solo va lo propio, con el
+   prefijo "comprasrev-". No usar selectores globales.
+   ===================================================================== */
+
+/* Mismo nivel que el formato de la orden, que reemplaza */
+.comprasrev-overlay {
+    z-index: 1060;
+}
+.comprasrev-modal {
+    width: min(1180px, 100%);
+}
+.comprasrev-head-acciones {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.comprasrev-body {
+    padding: 16px 22px 22px;
+    display: grid;
+    gap: 12px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ---------- Barra de búsqueda ---------- */
+.comprasrev-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.comprasrev-barra .comprasrea-search {
+    width: 320px;
+}
+.comprasrev-estados {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.comprasrev-estado {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--comprasrea-line);
+    background: var(--comprasrea-card);
+    color: var(--comprasrea-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+}
+.comprasrev-estado:hover {
+    background: #faf7f1;
+}
+.comprasrev-estado.comprasrev-estado--activo {
+    background: var(--comprasrea-ink);
+    border-color: var(--comprasrea-ink);
+    color: var(--comprasrea-card);
+}
+.comprasrev-conteo {
+    margin-left: auto;
+}
+
+/* ---------- Tabla ---------- */
+.comprasrev-scroll {
+    overflow: auto;
+    max-height: calc(90vh - 190px);
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 12px;
+}
+.comprasrev-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.comprasrev-table > thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 12px;
+    background: #faf8f4;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--comprasrea-line);
+}
+.comprasrev-table > tbody > tr > td {
+    padding: 9px 12px;
+    border-top: 1px solid #f0ece5;
+    vertical-align: middle;
+}
+.comprasrev-r {
+    text-align: right;
+}
+.comprasrev-table th.comprasrev-r {
+    text-align: right;
+}
+.comprasrev-nw {
+    white-space: nowrap;
+}
+.comprasrev-sub {
+    display: block;
+    font-size: 12px;
+}
+.comprasrev-proveedor {
+    min-width: 200px;
+    overflow-wrap: anywhere;
+}
+.comprasrev-col-flecha {
+    width: 28px;
+    color: var(--comprasrea-mute);
+}
+.comprasrev-col-accion {
+    width: 160px;
+    text-align: right;
+}
+.comprasrev-imprimir {
+    margin-right: 6px;
+}
+.comprasrev-orden {
+    cursor: pointer;
+}
+.comprasrev-orden:hover,
+.comprasrev-orden.comprasrev-orden--abierta {
+    background: #faf8f4;
+}
+.comprasrev-hoy {
+    margin-left: 6px;
+}
+.comprasrev-candado {
+    color: var(--comprasrea-mute);
+    padding: 4px 8px;
+    cursor: help;
+}
+
+/* ---------- Material desplegado ---------- */
+.comprasrev-detalle > td {
+    background: #faf8f4;
+    padding-top: 0 !important;
+}
+.comprasrev-material {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--comprasrea-card);
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 10px;
+    font-size: 12px;
+}
+.comprasrev-material th {
+    padding: 7px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+    text-align: left;
+    border-bottom: 1px solid var(--comprasrea-line);
+}
+.comprasrev-material td {
+    padding: 7px 10px;
+    border-top: 1px solid #f0ece5;
+}
+.comprasrev-pie {
+    display: flex;
+    gap: 18px;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 8px 4px 2px;
+    font-size: 12px;
+}
+.comprasrev-motivo {
+    margin-right: auto;
+}
+.comprasrev-mas {
+    display: flex;
+    justify-content: center;
+    padding: 12px;
+    border-top: 1px solid #f0ece5;
+}
