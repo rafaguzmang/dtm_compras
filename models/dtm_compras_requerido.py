@@ -334,7 +334,8 @@ class SoloMaterial(models.Model):
                 'fecha_compra':datetime.datetime.today(),
                 'mostrador':self.mostrador,
                 'mayoreo':self.mayoreo,
-                'autoriza':self.user,
+                # Quien presiona Autorizar (vista OWL) o Confirmar (wizard); no se vuelve a cambiar
+                'autoriza':self.env.user.partner_id.name,
                 'extra_materials':material.extra_materials,
             }
             # Pasa la información a realizados

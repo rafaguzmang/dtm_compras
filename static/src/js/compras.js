@@ -6,6 +6,7 @@ import { useService } from "@web/core/utils/hooks";
 import { CompradosModal } from "@dtm_compras/js/comprados_modal";
 import { OrdenCompraModal } from "@dtm_compras/js/orden_compra_modal";
 import { RevisarOrdenesModal } from "@dtm_compras/js/revisar_ordenes_modal";
+import { ReporteProyectosModal } from "@dtm_compras/js/reporte_proyectos_modal";
 
 /**
  * Vista OWL de Compras (dtm.compras.realizado). Muestra lo autorizado que falta por comprar
@@ -25,6 +26,10 @@ export class Compras extends Component {
             error: null,
             puedeComprar: false,
             filtros: { texto: "", folio: "", cliente: "", proveedor: "" },
+            // Selección manual de materiales (como en Cotizaciones) para armar el reporte por proyecto.
+            // modo: "" = sin usar, "eligiendo" = se muestran checkboxes, "filtrado" = solo los elegidos
+            seleccion: { modo: "", ids: {} },
+            reporteAbierto: false, // ReporteProyectosModal
             // Modal del material
             modalGrupo: null,
             modalRenglones: [], // renglones del grupo que siguen en esta compra
@@ -69,6 +74,8 @@ export class Compras extends Component {
                 this.state.ordenVista = { actualizar: "revisar", revisar: "nueva" }[this.state.ordenVista] || null;
             } else if (this.state.compradosZona) {
                 this.state.compradosZona = null;
+            } else if (this.state.reporteAbierto) {
+                this.state.reporteAbierto = false;
             } else if (this.state.modalGrupo) {
                 this.cerrarModal();
             }
@@ -200,6 +207,9 @@ export class Compras extends Component {
         if (f.proveedor && !grupo.proveedores.includes(f.proveedor)) {
             return false;
         }
+        if (this.state.seleccion.modo === "filtrado" && !this.state.seleccion.ids[grupo.clave]) {
+            return false;
+        }
         return true;
     }
 
@@ -210,17 +220,81 @@ export class Compras extends Component {
         if (f.folio) activos.push({ clave: "folio", etiqueta: "Orden", valor: f.folio.replace("|", " ") });
         if (f.cliente) activos.push({ clave: "cliente", etiqueta: "Cliente", valor: f.cliente });
         if (f.proveedor) activos.push({ clave: "proveedor", etiqueta: "Proveedor", valor: f.proveedor });
+        if (this.state.seleccion.modo === "filtrado") {
+            activos.push({ clave: "seleccion", etiqueta: "Selección", valor: `${this.filasSeleccionadas} material(es)` });
+        }
         return activos;
     }
 
     quitarFiltro(clave) {
-        this.state.filtros[clave] = "";
+        if (clave === "seleccion") {
+            this.cancelarSeleccion();
+        } else {
+            this.state.filtros[clave] = "";
+        }
     }
 
     limpiarFiltros() {
         for (const clave of Object.keys(this.state.filtros)) {
             this.state.filtros[clave] = "";
         }
+        this.cancelarSeleccion();
+    }
+
+    // ------------------------------------------------- Selección manual de filas
+    get filasSeleccionadas() {
+        return Object.keys(this.state.seleccion.ids).length;
+    }
+
+    // Botón de 3 estados: sin usar → eligiendo → filtrado → (editar) eligiendo
+    avanzarSeleccion() {
+        const seleccion = this.state.seleccion;
+        if (seleccion.modo !== "eligiendo") {
+            seleccion.modo = "eligiendo";
+        } else if (this.filasSeleccionadas) {
+            seleccion.modo = "filtrado";
+        }
+    }
+
+    cancelarSeleccion() {
+        this.state.seleccion.modo = "";
+        this.state.seleccion.ids = {};
+    }
+
+    alternarFila(grupo) {
+        const ids = this.state.seleccion.ids;
+        if (ids[grupo.clave]) {
+            delete ids[grupo.clave];
+        } else {
+            ids[grupo.clave] = true;
+        }
+    }
+
+    get eligiendo() {
+        return this.state.seleccion.modo === "eligiendo";
+    }
+
+    // Mientras se eligen filas, el clic en la fila la marca en lugar de abrir el modal
+    alClicFila(grupo) {
+        if (this.eligiendo) {
+            this.alternarFila(grupo);
+        } else {
+            this.abrirModal(grupo);
+        }
+    }
+
+    /**
+     * Renglones del reporte por proyecto: los de los materiales visibles en las dos tablas,
+     * sin los de otras órdenes, clientes o proveedores si esos filtros están puestos.
+     */
+    get renglonesReporte() {
+        const f = this.state.filtros;
+        return this.zonas
+            .flatMap((zona) => this.gruposDe(zona))
+            .flatMap((grupo) => grupo.renglones)
+            .filter((r) => (!f.folio || this.claveOrden(r) === f.folio)
+                && (!f.cliente || r.cliente === f.cliente)
+                && (!f.proveedor || r.proveedor === f.proveedor));
     }
 
     // ------------------------------------------------------------------- Modal
@@ -366,6 +440,6 @@ export class Compras extends Component {
     }
 }
 Compras.template = "dtm_compras.compras";
-Compras.components = { CompradosModal, OrdenCompraModal, RevisarOrdenesModal };
+Compras.components = { CompradosModal, OrdenCompraModal, RevisarOrdenesModal, ReporteProyectosModal };
 
 registry.category("actions").add("dtm_compras.compras", Compras);

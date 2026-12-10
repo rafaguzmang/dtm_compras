@@ -290,21 +290,22 @@
                     </div>
                     <div class="comprascot-mfoot">
                         <div class="comprascot-mfoot-izq">
-                            <!-- Visible solo para los correos de CORREOS_COMPRA (controllers/controller.py)
+                            <!-- Autorizar pasa las órdenes a dtm.compras.realizado (ahí es donde se compra).
+                                 Visible solo para los correos de CORREOS_COMPRA (controllers/controller.py)
                                  y cuando proveedor, mostrador, mayoreo, P. unitario y fecha están llenos -->
                             <t t-set="faltantes" t-value="camposFaltantes(state.modalMaterial)"/>
                             <span t-if="state.puedeComprar and faltantes.length" class="comprascot-unit comprascot-faltan">
-                                Para comprar falta: <t t-esc="faltantes.join(', ')"/>
+                                Para autorizar falta: <t t-esc="faltantes.join(', ')"/>
                             </span>
                             <button t-if="state.puedeComprar and !faltantes.length" class="comprascot-btn comprascot-btn-p"
                                     t-att-disabled="state.modalCargando or state.comprando or !state.modalOrdenes.length"
                                     t-on-click="() => this.comprar()">
-                                <t t-if="state.comprando"><i class="fa fa-spinner fa-spin"/> Comprando…</t>
-                                <t t-else="">Comprar</t>
+                                <t t-if="state.comprando"><i class="fa fa-spinner fa-spin"/> Autorizando…</t>
+                                <t t-else="">Autorizar</t>
                             </button>
                             <span class="comprascot-unit">
                                 <t t-if="state.modalQuitadas">
-                                    <t t-esc="state.modalQuitadas"/> orden(es) quitada(s) de esta compra. Cierra y vuelve a abrir para restaurarlas.
+                                    <t t-esc="state.modalQuitadas"/> orden(es) quitada(s) de esta autorización. Cierra y vuelve a abrir para restaurarlas.
                                 </t>
                                 <t t-elif="!state.modalCargando and state.modalOrdenes.length and resumen.piezas !== state.modalMaterial.cantidad">
                                     Las órdenes suman <t t-esc="resumen.piezas"/> pza y el material tiene <t t-esc="state.modalMaterial.cantidad"/> pza.

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- Se renderiza dentro de ".comprasrea": usa sus clases base ("comprasrea-", ver
+         static/src/css/compras.css) + propias ("comprasrpt-", ver static/src/css/reporte_proyectos_modal.css) -->
+    <t t-name="dtm_compras.reporte_proyectos_modal" owl="1">
+        <div class="comprasrea-overlay" t-on-click.self="() => props.onClose()">
+            <div class="comprasrea-modal comprasrpt-modal" role="dialog" aria-modal="true" aria-labelledby="comprasrpt-titulo">
+                <t t-set="lista" t-value="proyectos"/>
+                <div class="comprasrea-mhead">
+                    <div>
+                        <h3 id="comprasrpt-titulo" class="comprasrea-mtitle">Reporte de compra por proyecto</h3>
+                        <div class="comprasrea-meta">
+                            <t t-esc="fecha"/> · <t t-esc="lista.length"/> orden(es) · <t t-esc="props.renglones.length"/> material(es)
+                        </div>
+                    </div>
+                    <div class="comprasrpt-total">
+                        <span class="comprasrea-unit">Total de la compra</span>
+                        <b t-esc="formatoMoneda(total)"/>
+                    </div>
+                    <button class="comprasrea-xbtn" aria-label="Cerrar" t-on-click="() => props.onClose()">✕</button>
+                </div>
+
+                <div class="comprasrpt-body">
+                    <div t-if="!lista.length" class="comprasrea-empty">No hay materiales en el reporte</div>
+                    <section t-foreach="lista" t-as="p" t-key="p.clave" class="comprasrpt-proyecto">
+                        <div class="comprasrpt-banda">
+                            <div>
+                                <span class="comprasrpt-orden" t-esc="p.orden"/>
+                                <b t-esc="p.cliente"/>
+                                <small class="comprasrea-dim" t-esc="p.proyecto"/>
+                            </div>
+                            <b class="comprasrpt-subtotal" t-esc="formatoMoneda(p.total)"/>
+                        </div>
+                        <div class="comprasrpt-fila comprasrpt-fila--head">
+                            <div>Material</div>
+                            <div class="comprasrea-r">Cant.</div>
+                            <div>Diseñador</div>
+                            <div class="comprasrea-r">P. unit.</div>
+                            <div class="comprasrea-r">Total</div>
+                            <div>O.C.</div>
+                        </div>
+                        <div t-foreach="p.renglones" t-as="r" t-key="r.id" class="comprasrpt-fila">
+                            <div class="comprasrea-c" t-esc="r.nombre"/>
+                            <div class="comprasrea-num" t-esc="r.cantidad"/>
+                            <div class="comprasrea-c comprasrea-dim" t-esc="r.disenador or '—'"/>
+                            <div class="comprasrea-num" t-esc="formatoMoneda(r.unitario)"/>
+                            <div class="comprasrea-num"><b t-esc="formatoMoneda(r.costo)"/></div>
+                            <div t-attf-class="comprasrea-cod {{ordenCompra(r) === 'Sin O.C.' ? 'comprasrea-dim' : ''}}"
+                                 t-esc="ordenCompra(r)"/>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="comprasrea-mfoot">
+                    <div class="comprasrea-mfoot-izq">
+                        <button class="comprasrea-btn comprasrea-btn-p" t-att-disabled="!lista.length"
+                                t-on-click="() => this.descargar()">
+                            <i class="fa fa-download"/> Descargar JPG
+                        </button>
+                        <button t-if="puedeCopiar" class="comprasrea-btn" t-att-disabled="!lista.length"
+                                t-on-click="() => this.copiar()">
+                            <i class="fa fa-clipboard"/> Copiar imagen
+                        </button>
+                        <span class="comprasrea-unit">Para mandarlo por WhatsApp</span>
+                    </div>
+                    <button class="comprasrea-btn" t-on-click="() => props.onClose()">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

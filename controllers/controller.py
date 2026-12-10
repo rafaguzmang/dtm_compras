@@ -50,7 +50,7 @@ def _puede_comprar(user):
 def clientes_por_folio(folios):
     """Cliente y proyecto de cada orden OT/NPI, cruzando los folios (números) con el ot_number
     de las órdenes (igual que Conceptos en action_wizard), una consulta por modelo.
-    Regresa {(tipo_orden, folio_texto): {'cliente': ..., 'proyecto': ...}}, más un respaldo
+    Regresa {(tipo_orden, folio_texto): {'cliente': ..., 'proyecto': ..., 'disenador': ...}}, más un respaldo
     (None, folio_texto) por si el tipo de orden no coincide. Leer con dato_de().
 
     Fuentes, de menor a mayor prioridad (la última que tenga el dato gana):
@@ -71,31 +71,33 @@ def clientes_por_folio(folios):
         if modelo not in request.env:  # el módulo que lo define puede no estar instalado
             continue
         campos = ['ot_number', 'tipe_order', 'name_client']
-        if 'product_name' in request.env[modelo]._fields:  # nombre del proyecto
-            campos.append('product_name')
+        # nombre del proyecto y diseñador, si el modelo los tiene
+        campos += [c for c in ('product_name', 'disenador') if c in request.env[modelo]._fields]
         registros = request.env[modelo].sudo().search_read(
             [('ot_number', 'in', list(folios))], campos, order=orden,
         )
         for registro in registros:
-            cliente = (registro['name_client'] or '').strip()
-            if cliente == 'Nombre del Cliente':  # valor por defecto del campo
-                cliente = ''
-            proyecto = (registro.get('product_name') or '').strip()
-            if not cliente and not proyecto:
+            valores = {
+                'cliente': (registro['name_client'] or '').strip(),
+                'proyecto': (registro.get('product_name') or '').strip(),
+                'disenador': (registro.get('disenador') or '').strip(),
+            }
+            # Valores por defecto de los campos de dtm.odt: cuentan como vacíos
+            for campo, defecto in (('cliente', 'Nombre del Cliente'), ('disenador', 'Nombre del Diseñador')):
+                if valores[campo] == defecto:
+                    valores[campo] = ''
+            valores = {campo: valor for campo, valor in valores.items() if valor}
+            if not valores:
                 continue
             folio = str(registro['ot_number'])
             # Respaldo (None, folio) por si el tipo de orden de requerido no coincide con el de la orden
             for clave in ((registro['tipe_order'] or tipo_defecto, folio), (None, folio)):
-                datos = clientes.setdefault(clave, {})
-                if cliente:
-                    datos['cliente'] = cliente
-                if proyecto:
-                    datos['proyecto'] = proyecto
+                clientes.setdefault(clave, {}).update(valores)
     return clientes
 
 
 def dato_de(clientes, tipo_orden, folio, campo):
-    """Dato ('cliente' o 'proyecto') de una orden en el resultado de clientes_por_folio."""
+    """Dato ('cliente', 'proyecto' o 'disenador') de una orden en el resultado de clientes_por_folio."""
     folio = str(folio or '')
     return (clientes.get((tipo_orden, folio), {}).get(campo)
             or clientes.get((None, folio), {}).get(campo) or '')
@@ -368,7 +370,7 @@ class CotizacionesController(http.Controller):
         wizard): pasan a dtm.compras.realizado y se borran de dtm.compras.requerido. Las órdenes
         que se quitaron del modal no se mandan, así que no se tocan."""
         if not _puede_comprar(request.env.user):
-            raise AccessError("No tienes permiso para comprar materiales.")
+            raise AccessError("No tienes permiso para autorizar materiales.")
 
         Material = request.env['dtm.compras.material']
         material = Material.browse(int(material_id)).exists()
@@ -397,7 +399,7 @@ class CotizacionesController(http.Controller):
         if not material.sudo().cotizacion_ids.filtered('seleccionado'):
             faltantes.insert(0, 'cotización de proveedor seleccionada')
         if faltantes:
-            raise ValidationError("Para comprar falta: %s." % ', '.join(faltantes))
+            raise ValidationError("Para autorizar falta: %s." % ', '.join(faltantes))
 
         comprados = len(requeridos)
         material._comprar_requeridos(requeridos)

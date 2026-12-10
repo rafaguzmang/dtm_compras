@@ -175,8 +175,8 @@ export class Cotizaciones extends Component {
             this.cerrarModal();
             await this.cargarMateriales();
         } catch (error) {
-            console.error("Error al comprar", error);
-            const detalle = error.data && error.data.message ? error.data.message : "No se pudo realizar la compra.";
+            console.error("Error al autorizar", error);
+            const detalle = error.data && error.data.message ? error.data.message : "No se pudo autorizar el material.";
             this.notification.add(detalle, { type: "danger" });
         } finally {
             this.state.comprando = false;

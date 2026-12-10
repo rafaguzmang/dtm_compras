@@ -40,8 +40,26 @@
                             <option t-foreach="opcionesProveedor" t-as="proveedor" t-key="proveedor"
                                     t-att-value="proveedor" t-esc="proveedor"/>
                         </select>
+                        <!-- Selección manual de materiales: sin usar → eligiendo (checkboxes) → filtrado -->
+                        <t t-set="seleccion" t-value="state.seleccion"/>
+                        <button t-attf-class="comprasrea-ghost {{seleccion.modo ? 'comprasrea-ghost--activo' : ''}}"
+                                t-on-click="avanzarSeleccion"
+                                t-att-disabled="seleccion.modo === 'eligiendo' and !filasSeleccionadas">
+                            <t t-if="seleccion.modo === 'eligiendo'">
+                                <i class="fa fa-filter"/> Filtrar selección (<t t-esc="filasSeleccionadas"/>)
+                            </t>
+                            <t t-elif="seleccion.modo === 'filtrado'"><i class="fa fa-pencil-square-o"/> Editar selección</t>
+                            <t t-else=""><i class="fa fa-check-square-o"/> Seleccionar filas</t>
+                        </button>
+                        <button t-if="seleccion.modo === 'eligiendo'" class="comprasrea-ghost"
+                                t-on-click="cancelarSeleccion">Cancelar</button>
                         <button class="comprasrea-ghost" t-on-click="limpiarFiltros"
                                 t-att-disabled="!filtrosActivos.length">Limpiar filtros</button>
+                        <!-- Mini reporte por proyecto de lo visible, para que dirección autorice -->
+                        <button class="comprasrea-btn comprasrea-reporte" t-on-click="() => this.state.reporteAbierto = true"
+                                t-att-disabled="state.cargando or eligiendo or !renglonesReporte.length">
+                            <i class="fa fa-file-image-o"/> Reporte por proyecto
+                        </button>
                     </div>
                     <div class="comprasrea-chips">
                         <t t-if="filtrosActivos.length">
@@ -84,8 +102,9 @@
                             </div>
                         </div>
 
-                        <div class="comprasrea-table">
+                        <div t-attf-class="comprasrea-table {{eligiendo ? 'comprasrea-table--sel' : ''}}">
                             <div class="comprasrea-rhead">
+                                <div t-if="eligiendo"/>
                                 <div>Código</div>
                                 <div>Material</div>
                                 <div>Órdenes</div>
@@ -103,9 +122,15 @@
                             </div>
 
                             <div t-foreach="grupos" t-as="grupo" t-key="grupo.clave"
-                                 class="comprasrea-row" tabindex="0" role="button"
-                                 t-on-click="() => this.abrirModal(grupo)"
-                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.abrirModal(grupo)">
+                                 t-att-class="'comprasrea-row' + (eligiendo and state.seleccion.ids[grupo.clave] ? ' comprasrea-row--sel' : '')"
+                                 tabindex="0" role="button"
+                                 t-on-click="() => this.alClicFila(grupo)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.alClicFila(grupo)">
+                                <div t-if="eligiendo">
+                                    <input type="checkbox" class="comprasrea-check" aria-label="Seleccionar material"
+                                           t-att-checked="state.seleccion.ids[grupo.clave] or false"
+                                           t-on-click.stop="() => this.alternarFila(grupo)"/>
+                                </div>
                                 <div class="comprasrea-cod" t-esc="grupo.codigo"/>
                                 <div class="comprasrea-mat">
                                     <b t-esc="grupo.nombre"/>
@@ -159,7 +184,6 @@
                             <div class="comprasrea-orowh">
                                 <div>Orden</div>
                                 <div>Tipo</div>
-                                <div class="comprasrea-r">Ver.</div>
                                 <div>Datos</div>
                                 <div class="comprasrea-r">Cant.</div>
                                 <div>Proveedor</div>
@@ -176,7 +200,6 @@
                                 <div>
                                     <span t-attf-class="comprasrea-fol {{claseFolio(r.tipo)}}" t-esc="r.tipo or '—'"/>
                                 </div>
-                                <div class="comprasrea-num" t-esc="r.revision"/>
                                 <div class="comprasrea-c comprasrea-apilado">
                                     <b t-if="r.cliente" t-esc="r.cliente"/>
                                     <small t-if="r.proyecto" t-esc="r.proyecto"/>
@@ -275,6 +298,10 @@
                               onSaved="(orden) => this.alGuardarOrden(orden)"
                               onRevisar="() => this.abrirOrden('revisar')"
                               onClose="() => this.abrirOrden('revisar')"/>
+
+            <!-- Reporte de compra por proyecto, descargable como JPG (static/src/js/reporte_proyectos_modal.js) -->
+            <ReporteProyectosModal t-if="state.reporteAbierto" renglones="renglonesReporte"
+                                   onClose="() => this.state.reporteAbierto = false"/>
 
             <!-- Consulta de lo ya comprado (static/src/js/comprados_modal.js) -->
             <CompradosModal t-if="zonaComprados" t-key="zonaComprados.clave"

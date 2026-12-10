@@ -416,23 +416,26 @@
     padding: 16px 22px;
     overflow: auto;
     display: grid;
-    grid-template-columns: 1fr 270px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 210px;
+    gap: 14px;
     align-items: start;
 }
 .comprasrea-mtable {
     border: 1px solid var(--comprasrea-line);
     border-radius: 12px;
-    overflow: hidden;
+    overflow-x: auto; /* en pantallas angostas se desplaza en lugar de cortarse */
 }
-/* Orden | Tipo | Ver. | Datos | Cant. | Proveedor | Total | Fechas | O.C. | quitar */
+/* Orden | Tipo | Datos | Cant. | Proveedor | Total | Fechas | O.C. | quitar */
 .comprasrea-orowh,
 .comprasrea-orow {
     display: grid;
-    grid-template-columns: 70px 62px 36px minmax(140px, 1.3fr) 48px minmax(130px, 1.2fr) 96px 130px 96px 28px;
-    gap: 10px;
+    grid-template-columns: 70px 62px minmax(130px, 1.3fr) 48px minmax(120px, 1.2fr) 92px 112px 96px 28px;
+    gap: 8px;
     align-items: center;
     padding: 0 12px;
+    /* Mismo ancho mínimo en todos los renglones (suma de columnas, espacios y padding) para que
+       las columnas queden alineadas; si no cabe, .comprasrea-mtable se desplaza de lado */
+    min-width: 846px;
 }
 .comprasrea-orowh {
     height: 34px;
@@ -481,13 +484,13 @@
 .comprasrea-side {
     background: var(--comprasrea-paper);
     border-radius: 14px;
-    padding: 16px;
+    padding: 14px;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 .comprasrea-big {
-    font-size: 28px;
+    font-size: 24px;
     font-weight: 700;
     letter-spacing: -.01em;
 }
@@ -560,5 +563,33 @@
     .comprasrea-row .comprasrea-mat { grid-column: 1 / -1; }
     .comprasrea-mbody { grid-template-columns: 1fr; }
     .comprasrea-orowh { display: none; }
-    .comprasrea-orow { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .comprasrea-orow { grid-template-columns: 1fr 1fr; row-gap: 4px; min-width: 0; }
+}
+
+/* ---------- Selección manual de filas y reporte por proyecto ---------- */
+.comprasrea-ghost--activo {
+    border-style: solid;
+    border-color: var(--comprasrea-proj);
+    color: var(--comprasrea-proj);
+    background: var(--comprasrea-proj-soft);
+}
+.comprasrea-reporte {
+    margin-left: auto;
+}
+.comprasrea-table--sel .comprasrea-rhead,
+.comprasrea-table--sel .comprasrea-row {
+    grid-template-columns: 22px 76px minmax(240px, 2.4fr) 120px 56px minmax(120px, 1fr) 100px 108px 92px 92px;
+}
+.comprasrea-row--sel,
+.comprasrea-row--sel:hover {
+    background: var(--comprasrea-proj-soft);
+}
+.comprasrea-check {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--comprasrea-proj);
+}
+@media (max-width: 1000px) {
+    .comprasrea-table--sel .comprasrea-row { grid-template-columns: 1fr 1fr; }
 }

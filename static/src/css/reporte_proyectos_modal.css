@@ -1,0 +1,93 @@
+/* =====================================================================
+   Modal del reporte de compra por proyecto (dtm_compras)
+   Se renderiza dentro de ".comprasrea" y reutiliza sus variables y clases
+   base (overlay, modal, botones). Aquí solo va lo propio, con el prefijo
+   "comprasrpt-". No usar selectores globales.
+   ===================================================================== */
+
+.comprasrpt-modal {
+    width: min(1000px, 100%);
+}
+.comprasrpt-total {
+    margin-left: auto;
+    text-align: right;
+}
+.comprasrpt-total .comprasrea-unit {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+.comprasrpt-total b {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+}
+.comprasrpt-body {
+    padding: 16px 22px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ---------- Una tabla por orden ---------- */
+.comprasrpt-proyecto {
+    border: 1px solid var(--comprasrea-line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.comprasrpt-banda {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--comprasrea-paper);
+    border-left: 4px solid var(--comprasrea-proj);
+}
+.comprasrpt-banda b,
+.comprasrpt-banda small {
+    margin-right: 8px;
+}
+.comprasrpt-orden {
+    font-family: var(--comprasrea-mono);
+    font-weight: 700;
+    color: var(--comprasrea-proj);
+    margin-right: 10px;
+}
+.comprasrpt-banda small {
+    display: block;
+    margin-top: 2px;
+}
+.comprasrpt-subtotal {
+    font-size: 17px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+/* Material | Cant. | Diseñador | P. unit. | Total | O.C. */
+.comprasrpt-fila {
+    display: grid;
+    grid-template-columns: minmax(200px, 2.4fr) 56px minmax(120px, 1fr) 104px 112px 96px;
+    gap: 12px;
+    align-items: center;
+    padding: 7px 14px;
+    border-top: 1px solid #f0ece5;
+    font-size: 13px;
+}
+.comprasrpt-fila--head {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--comprasrea-mute);
+    background: #faf8f4;
+}
+
+@media (max-width: 800px) {
+    .comprasrpt-fila--head { display: none; }
+    .comprasrpt-fila { grid-template-columns: 1fr 1fr; row-gap: 4px; }
+    .comprasrpt-fila > :first-child { grid-column: 1 / -1; }
+}

@@ -69,6 +69,7 @@ class ComprasController(http.Controller):
             'extra_materials': r.extra_materials,
             'cliente': dato_de(clientes, r.tipo_orden, r.orden_trabajo, 'cliente'),
             'proyecto': dato_de(clientes, r.tipo_orden, r.orden_trabajo, 'proyecto'),
+            'disenador': dato_de(clientes, r.tipo_orden, r.orden_trabajo, 'disenador'),
         } for r in renglones]
 
     @http.route('/dtm_compras/compras/get_data', type='json', auth='user', methods=['POST'])

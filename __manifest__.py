@@ -41,6 +41,7 @@
             'dtm_compras/static/src/css/comprados_modal.css',
             'dtm_compras/static/src/css/orden_compra_modal.css',
             'dtm_compras/static/src/css/revisar_ordenes_modal.css',
+            'dtm_compras/static/src/css/reporte_proyectos_modal.css',
             # JS
             'dtm_compras/static/src/js/precios_modal.js',
             'dtm_compras/static/src/js/seguimiento_modal.js',
@@ -53,6 +54,7 @@
             'dtm_compras/static/src/js/comprados_modal.js',
             'dtm_compras/static/src/js/orden_compra_modal.js',
             'dtm_compras/static/src/js/revisar_ordenes_modal.js',
+            'dtm_compras/static/src/js/reporte_proyectos_modal.js',
             'dtm_compras/static/src/js/compras.js',
             # XML
             'dtm_compras/static/src/xml/precios_modal.xml',
@@ -66,6 +68,7 @@
             'dtm_compras/static/src/xml/comprados_modal.xml',
             'dtm_compras/static/src/xml/orden_compra_modal.xml',
             'dtm_compras/static/src/xml/revisar_ordenes_modal.xml',
+            'dtm_compras/static/src/xml/reporte_proyectos_modal.xml',
             'dtm_compras/static/src/xml/compras.xml',
         ],
     },
